@@ -10,6 +10,12 @@ from ..shipping import calculate_total
 router = APIRouter(tags=["orders"])
 
 
+def order_to_dict(o, lines):
+    d = dict(o._mapping)
+    d["lines"] = [dict(l._mapping) for l in lines]
+    return d
+
+
 class CartLine(BaseModel):
     product_id: str
     quantity: int
@@ -91,3 +97,30 @@ def checkout(req: CheckoutRequest):
             )
 
     return {"order_code": order_code, "total": total, "shipping_fee": shipping_fee}
+
+
+@router.get("/orders/lookup")
+def lookup_orders_by_phone(phone: str):
+    """Customer order lookup by phone number."""
+    if not phone.strip():
+        raise HTTPException(400, "Phone number is required")
+    with engine.connect() as conn:
+        order_rows = conn.execute(
+            select(orders)
+            .where(orders.c.customer_phone == phone.strip())
+            .order_by(orders.c.id.desc())
+        ).fetchall()
+        if not order_rows:
+            return []
+        line_rows = conn.execute(select(order_lines)).fetchall()
+
+    lines_by_order = {}
+    for line in line_rows:
+        lines_by_order.setdefault(line.order_id, []).append(dict(line._mapping))
+
+    result = []
+    for o in order_rows:
+        d = dict(o._mapping)
+        d["lines"] = lines_by_order.get(o.id, [])
+        result.append(d)
+    return result

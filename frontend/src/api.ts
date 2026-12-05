@@ -102,6 +102,22 @@ export const adminUpdateOrderStatus = (id: number, status: Order['status']) =>
     return r.json()
   })
 
+export const lookupOrdersByPhone = (phone: string) =>
+  fetch(`${BASE}/orders/lookup?phone=${encodeURIComponent(phone)}`).then(async r => {
+    if (!r.ok) { const err = await r.json(); throw new Error(err.detail || 'Lookup failed') }
+    return r.json() as Promise<Order[]>
+  })
+
+export interface AdminOverview {
+  revenue: number
+  total_orders: number
+  active_orders: number
+  low_stock: { id: string; name: string; stock: number; category: string }[]
+}
+
+export const adminGetOverview = () =>
+  fetch(`${BASE}/admin/overview`).then(r => r.json() as Promise<AdminOverview>)
+
 // Categories & grades
 export const getCategories = () =>
   fetch(`${BASE}/categories`).then(r => r.json() as Promise<{ slug: string; name: string }[]>)

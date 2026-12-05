@@ -148,3 +148,27 @@ def update_order_status(order_id: int, data: StatusUpdate):
         )
 
     return {"ok": True, "status": new_status}
+
+
+@router.get("/overview")
+def admin_overview():
+    """Revenue, order count, low-stock products (stock <= 3)."""
+    with engine.connect() as conn:
+        order_rows = conn.execute(select(orders)).fetchall()
+        product_rows = conn.execute(select(products)).fetchall()
+
+    revenue = sum(o.total for o in order_rows if o.status != "Cancelled")
+    total_orders = len(order_rows)
+    active_orders = sum(1 for o in order_rows if o.status not in ("Cancelled", "Completed"))
+
+    low_stock = [
+        {"id": p.id, "name": p.name, "stock": p.stock, "category": p.category}
+        for p in product_rows if p.stock <= 3
+    ]
+
+    return {
+        "revenue": revenue,
+        "total_orders": total_orders,
+        "active_orders": active_orders,
+        "low_stock": low_stock,
+    }
