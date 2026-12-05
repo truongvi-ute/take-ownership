@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=JetBrains+Mono:wght@400;600;700;800&display=swap');
 
 :root {
   --brand-primary: #06D6A0;
@@ -10,12 +10,17 @@
   --brand-mist: #CDD8DB;
   --bg: #F0F4F5;
   --panel: #ffffff;
-  font-family: 'Instrument Sans', sans-serif;
+  --radius: 14px;
+  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
   color: var(--brand-ink);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
 
 body { min-height: 100vh; }
 
@@ -32,4 +37,22 @@ input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--brand-primary) !important;
   box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.15);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(7,59,76,.2); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(7,59,76,.35); }
+
+/* Selection */
+::selection { background: rgba(6,214,160,.25); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
