@@ -1,89 +1,66 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useCart } from '../hooks/useCart'
-import { formatMoney, imageUrl } from '../api'
+import { formatMoney } from '../api'
 
+const SHIPPING_FEE = 30_000
 const FREE_THRESHOLD = 500_000
-const FLAT_SHIP = 30_000
 
 export default function CartPage() {
-  const { items, update, remove } = useCart()
+  const { items, update, remove, subtotal } = useCart()
+  const navigate = useNavigate()
 
-  const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0)
-  const shipping = subtotal >= FREE_THRESHOLD ? 0 : items.length > 0 ? FLAT_SHIP : 0
+  const shipping = subtotal >= FREE_THRESHOLD ? 0 : SHIPPING_FEE
   const total = subtotal + shipping
 
-  if (items.length === 0) {
-    return (
-      <main style={{ padding: 24, maxWidth: 700, margin: '0 auto', textAlign: 'center' }}>
-        <p style={{ marginBottom: 16, color: '#5a7a85' }}>Your cart is empty.</p>
-        <Link to="/" style={{ color: 'var(--brand-info)' }}>← Back to store</Link>
-      </main>
-    )
-  }
+  if (items.length === 0) return (
+    <main style={{ padding: 24, maxWidth: 700, margin: '0 auto', textAlign: 'center' }}>
+      <p style={{ color: '#5a7a85', marginTop: 48 }}>Your cart is empty.</p>
+      <button onClick={() => navigate('/')}
+        style={{ marginTop: 16, background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '10px 24px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+        Browse products
+      </button>
+    </main>
+  )
 
   return (
     <main style={{ padding: 24, maxWidth: 700, margin: '0 auto' }}>
-      <h1 style={{ fontSize: '1.3rem', marginBottom: 20 }}>Cart</h1>
+      <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 20 }}>Cart</h1>
 
-      {items.map(item => (
-        <div key={item.product.id} style={{
-          display: 'flex', gap: 16, alignItems: 'center', background: 'var(--panel)',
-          borderRadius: 10, padding: '12px 16px', marginBottom: 12,
-          boxShadow: '0 1px 4px rgba(7,59,76,.07)'
-        }}>
-          {imageUrl(item.product.image)
-            ? <img src={imageUrl(item.product.image)!} alt={item.product.name}
-                style={{ width: 60, height: 54, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
-            : <div style={{ width: 60, height: 54, background: '#e0e9ec', borderRadius: 6, flexShrink: 0 }} />
-          }
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 2 }}>{item.product.name}</div>
-            <div style={{ fontSize: '0.85rem', color: '#5a7a85' }}>{formatMoney(item.product.price)} each</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
+        {items.map(({ product: p, quantity }) => (
+          <div key={p.id} style={{ display: 'flex', gap: 16, alignItems: 'center', background: 'var(--panel, white)', borderRadius: 10, padding: '12px 16px', boxShadow: '0 1px 4px rgba(7,59,76,.07)' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>{p.name}</div>
+              <div style={{ fontSize: '0.85rem', color: '#5a7a85' }}>{formatMoney(p.price)} each</div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button onClick={() => update(p.id, quantity - 1)}
+                style={{ width: 28, height: 28, borderRadius: 6, border: '1px solid #cdd8db', background: 'white', cursor: 'pointer' }}>−</button>
+              <span style={{ fontFamily: 'JetBrains Mono, monospace', minWidth: 20, textAlign: 'center' }}>{quantity}</span>
+              <button onClick={() => update(p.id, Math.min(p.stock, quantity + 1))}
+                style={{ width: 28, height: 28, borderRadius: 6, border: '1px solid #cdd8db', background: 'white', cursor: 'pointer' }}>+</button>
+            </div>
+            <div style={{ minWidth: 100, textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price * quantity)}</div>
+            <button onClick={() => remove(p.id)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#EF476F', fontSize: '1.1rem' }}>✕</button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              onClick={() => update(item.product.id, item.quantity - 1)}
-              style={{ width: 28, height: 28, borderRadius: 6, border: '1px solid #cdd8db', background: '#fff' }}
-            >−</button>
-            <span style={{ fontFamily: 'JetBrains Mono, monospace', minWidth: 20, textAlign: 'center' }}>{item.quantity}</span>
-            <button
-              onClick={() => update(item.product.id, item.quantity + 1)}
-              disabled={item.quantity >= item.product.stock}
-              style={{ width: 28, height: 28, borderRadius: 6, border: '1px solid #cdd8db', background: '#fff' }}
-            >+</button>
-          </div>
-          <div style={{ fontWeight: 700, minWidth: 90, textAlign: 'right', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.9rem' }}>
-            {formatMoney(item.product.price * item.quantity)}
-          </div>
-          <button
-            onClick={() => remove(item.product.id)}
-            style={{ background: 'none', border: 'none', color: '#EF476F', fontSize: '1.1rem', cursor: 'pointer', padding: '0 4px' }}
-          >✕</button>
-        </div>
-      ))}
-
-      <div style={{ background: 'var(--panel)', borderRadius: 10, padding: '16px 20px', marginTop: 8, boxShadow: '0 1px 4px rgba(7,59,76,.07)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.9rem' }}>
-          <span>Subtotal</span><span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{formatMoney(subtotal)}</span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.9rem' }}>
-          <span>Shipping</span>
-          <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>
-            {shipping === 0 ? <span style={{ color: '#06D6A0', fontWeight: 600 }}>Free</span> : formatMoney(shipping)}
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1.05rem', borderTop: '1px solid #e0e9ec', paddingTop: 8 }}>
-          <span>Total</span><span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{formatMoney(total)}</span>
-        </div>
+        ))}
       </div>
 
-      <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
-        <Link to="/checkout" style={{
-          background: 'var(--brand-primary)', color: 'var(--brand-ink)',
-          borderRadius: 8, padding: '12px 32px', fontWeight: 700, fontSize: '1rem'
-        }}>
-          Checkout →
-        </Link>
+      <div style={{ background: 'var(--panel, white)', borderRadius: 10, padding: '16px 20px', boxShadow: '0 1px 4px rgba(7,59,76,.07)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+          <span>Subtotal</span><span>{formatMoney(subtotal)}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, color: shipping === 0 ? '#06D6A0' : '#5a7a85' }}>
+          <span>Shipping</span><span>{shipping === 0 ? 'Free' : formatMoney(shipping)}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1.1rem', borderTop: '1px solid #e0e9ec', paddingTop: 12 }}>
+          <span>Total</span><span>{formatMoney(total)}</span>
+        </div>
+        <button onClick={() => navigate('/checkout')}
+          style={{ marginTop: 16, width: '100%', background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '12px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '1rem' }}>
+          Proceed to checkout
+        </button>
       </div>
     </main>
   )

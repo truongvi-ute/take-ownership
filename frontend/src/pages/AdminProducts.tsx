@@ -1,221 +1,142 @@
 import { useEffect, useState } from 'react'
-import { getProducts, createProduct, updateProduct, formatMoney, imageUrl, GRADE_LABEL, GRADE_COLOR, type Product } from '../api'
+import { adminGetProducts, adminCreateProduct, adminUpdateProduct, formatMoney, type Product } from '../api'
+import GradeBadge from '../components/GradeBadge'
 
-const EMPTY: Omit<Product, 'id'> = {
-  name: '', category: 'Laptop', grade: 'A', battery: null,
-  price: 0, stock: 0, description: '', image: null
+const GRADES = ['A', 'B', 'C', 'Parts']
+const CATEGORIES = ['laptop', 'dien-thoai', 'may-tinh-bang', 'phu-kien']
+const CAT_LABEL: Record<string, string> = {
+  'laptop': 'Laptop', 'dien-thoai': 'Điện thoại', 'may-tinh-bang': 'Máy tính bảng', 'phu-kien': 'Phụ kiện'
 }
 
-const CATEGORIES: Product['category'][] = ['Laptop', 'Phone', 'Tablet', 'Accessory']
-const GRADES: Product['grade'][] = ['A', 'B', 'C', 'Parts']
-
-type FormData = Omit<Product, 'id'>
+const empty = (): Omit<Product, 'id'> => ({
+  name: '', category: 'laptop', grade: 'A', battery: null,
+  price: 0, stock: 0, description: '', image: null
+})
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([])
   const [editing, setEditing] = useState<Product | null>(null)
-  const [form, setForm] = useState<FormData>(EMPTY)
-  const [showForm, setShowForm] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState<Omit<Product, 'id'>>(empty())
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
 
-  function load() {
-    getProducts().then(setProducts)
-  }
-
+  const load = () => adminGetProducts().then(setProducts)
   useEffect(() => { load() }, [])
 
-  function openNew() {
-    setEditing(null)
-    setForm(EMPTY)
-    setError('')
-    setShowForm(true)
-  }
+  const startCreate = () => { setForm(empty()); setEditing(null); setCreating(true) }
+  const startEdit = (p: Product) => { setForm({ name: p.name, category: p.category, grade: p.grade, battery: p.battery, price: p.price, stock: p.stock, description: p.description, image: p.image }); setEditing(p); setCreating(false) }
+  const cancel = () => { setEditing(null); setCreating(false) }
 
-  function openEdit(p: Product) {
-    setEditing(p)
-    const { id: _id, ...rest } = p
-    setForm(rest)
-    setError('')
-    setShowForm(true)
-  }
-
-  function set(key: keyof FormData, value: unknown) {
-    setForm(f => ({ ...f, [key]: value }))
-  }
-
-  async function handleSave() {
-    if (!form.name.trim()) { setError('Name is required'); return }
+  const save = async () => {
     setSaving(true)
-    setError('')
     try {
-      const payload = {
-        ...form,
-        battery: form.category === 'Accessory' ? null : (form.battery ?? null),
-        price: Number(form.price),
-        stock: Number(form.stock),
-        image: form.image || null,
-      }
-      if (editing) {
-        await updateProduct(editing.id, payload)
-      } else {
-        await createProduct(payload)
-      }
-      setShowForm(false)
-      load()
-    } catch {
-      setError('Save failed')
-    } finally {
-      setSaving(false)
-    }
+      if (editing) await adminUpdateProduct(editing.id, form)
+      else await adminCreateProduct(form)
+      await load()
+      cancel()
+    } finally { setSaving(false) }
   }
+
+  const needsBattery = ['laptop', 'dien-thoai', 'may-tinh-bang'].includes(form.category)
+
+  const FormField = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div style={{ marginBottom: 12 }}>
+      <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>{label}</label>
+      {children}
+    </div>
+  )
+
+  const inp = (style?: React.CSSProperties) => ({
+    style: { width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #cdd8db', fontFamily: 'inherit', boxSizing: 'border-box' as const, ...style }
+  })
 
   return (
     <main style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 style={{ fontSize: '1.3rem' }}>Products</h1>
-        <button onClick={openNew} style={{
-          background: 'var(--brand-primary)', color: 'var(--brand-ink)',
-          border: 'none', borderRadius: 8, padding: '8px 20px', fontWeight: 700, cursor: 'pointer'
-        }}>+ Add product</button>
+        <h1 style={{ fontSize: '1.3rem', fontWeight: 700 }}>Products</h1>
+        {!creating && !editing && (
+          <button onClick={startCreate}
+            style={{ background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '8px 20px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            + Add product
+          </button>
+        )}
       </div>
 
-      <div style={{ background: 'var(--panel)', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(7,59,76,.07)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-          <thead>
-            <tr style={{ background: '#f0f4f5', textAlign: 'left' }}>
-              {['Photo','Name','Category','Grade','Battery','Price','Stock',''].map(h => (
-                <th key={h} style={{ padding: '10px 14px', fontWeight: 600 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {products.map(p => (
-              <tr key={p.id} style={{ borderTop: '1px solid #e0e9ec' }}>
-                <td style={{ padding: '10px 14px' }}>
-                  {imageUrl(p.image)
-                    ? <img src={imageUrl(p.image)!} alt="" style={{ width: 48, height: 42, objectFit: 'cover', borderRadius: 6 }} />
-                    : <div style={{ width: 48, height: 42, background: '#e0e9ec', borderRadius: 6 }} />
-                  }
-                </td>
-                <td style={{ padding: '10px 14px', fontWeight: 600 }}>{p.name}</td>
-                <td style={{ padding: '10px 14px' }}>{p.category}</td>
-                <td style={{ padding: '10px 14px' }}>
-                  <span style={{ background: GRADE_COLOR[p.grade], color: '#073B4C', borderRadius: 4, padding: '2px 8px', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'JetBrains Mono, monospace' }}>
-                    {p.grade} — {GRADE_LABEL[p.grade]}
-                  </span>
-                </td>
-                <td style={{ padding: '10px 14px', fontFamily: 'JetBrains Mono, monospace' }}>
-                  {p.battery !== null ? `${p.battery}%` : '—'}
-                </td>
-                <td style={{ padding: '10px 14px', fontFamily: 'JetBrains Mono, monospace' }}>{formatMoney(p.price)}</td>
-                <td style={{ padding: '10px 14px', fontFamily: 'JetBrains Mono, monospace' }}>
-                  {p.stock === 0
-                    ? <span style={{ color: '#EF476F', fontWeight: 600 }}>Sold out</span>
-                    : p.stock
-                  }
-                </td>
-                <td style={{ padding: '10px 14px' }}>
-                  <button onClick={() => openEdit(p)} style={{
-                    background: 'none', border: '1px solid #cdd8db', borderRadius: 6,
-                    padding: '4px 12px', cursor: 'pointer', fontSize: '0.85rem'
-                  }}>Edit</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {showForm && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(7,59,76,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'var(--panel)', borderRadius: 14, padding: 28, width: 460, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 8px 32px rgba(7,59,76,.2)' }}>
-            <h2 style={{ fontSize: '1.1rem', marginBottom: 18 }}>{editing ? 'Edit product' : 'New product'}</h2>
-
-            {([
-              ['Name *', 'name', 'text'],
-            ] as [string, keyof FormData, string][]).map(([label, key, type]) => (
-              <div key={key} style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>{label}</label>
-                <input type={type} value={String(form[key] ?? '')}
-                  onChange={e => set(key, e.target.value)}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'inherit' }} />
-              </div>
-            ))}
-
-            <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Category</label>
-                <select value={form.category} onChange={e => set('category', e.target.value as Product['category'])}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'inherit' }}>
-                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Grade</label>
-                <select value={form.grade} onChange={e => set('grade', e.target.value as Product['grade'])}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'inherit' }}>
-                  {GRADES.map(g => <option key={g} value={g}>{g} — {GRADE_LABEL[g]}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Price (VND)</label>
-                <input type="number" value={form.price}
-                  onChange={e => set('price', Number(e.target.value))}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'JetBrains Mono, monospace' }} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Stock</label>
-                <input type="number" value={form.stock}
-                  onChange={e => set('stock', Number(e.target.value))}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'JetBrains Mono, monospace' }} />
-              </div>
-            </div>
-
-            {form.category !== 'Accessory' && (
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Battery %</label>
-                <input type="number" min={0} max={100} value={form.battery ?? ''}
-                  onChange={e => set('battery', e.target.value === '' ? null : Number(e.target.value))}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'JetBrains Mono, monospace' }} />
-              </div>
+      {(creating || editing) && (
+        <div style={{ background: 'var(--panel, white)', borderRadius: 12, padding: 24, marginBottom: 24, boxShadow: '0 2px 8px rgba(7,59,76,.08)' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 16 }}>{creating ? 'New product' : `Edit: ${editing?.name}`}</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px' }}>
+            <FormField label="Name">
+              <input {...inp()} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+            </FormField>
+            <FormField label="Category">
+              <select {...inp()} value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value, battery: ['laptop','dien-thoai','may-tinh-bang'].includes(e.target.value) ? (f.battery ?? 100) : null }))}>
+                {CATEGORIES.map(c => <option key={c} value={c}>{CAT_LABEL[c]}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Grade">
+              <select {...inp()} value={form.grade} onChange={e => setForm(f => ({ ...f, grade: e.target.value as Product['grade'] }))}>
+                {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </FormField>
+            {needsBattery && (
+              <FormField label="Battery %">
+                <input {...inp()} type="number" min={0} max={100} value={form.battery ?? ''} onChange={e => setForm(f => ({ ...f, battery: e.target.value ? Number(e.target.value) : null }))} />
+              </FormField>
             )}
-
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Description</label>
-              <textarea value={form.description ?? ''} onChange={e => set('description', e.target.value)}
-                rows={3}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'inherit', resize: 'vertical' }} />
-            </div>
-
-            <div style={{ marginBottom: 18 }}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.85rem' }}>Image path (e.g. macbook-air-m1.jpg)</label>
-              <input type="text" value={form.image ?? ''}
-                onChange={e => set('image', e.target.value || null)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #cdd8db', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.85rem' }} />
-            </div>
-
-            {error && <div style={{ color: '#EF476F', marginBottom: 12, fontSize: '0.85rem' }}>{error}</div>}
-
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowForm(false)}
-                style={{ background: 'none', border: '1px solid #cdd8db', borderRadius: 8, padding: '8px 20px', cursor: 'pointer' }}>
-                Cancel
-              </button>
-              <button onClick={handleSave} disabled={saving}
-                style={{ background: 'var(--brand-primary)', color: 'var(--brand-ink)', border: 'none', borderRadius: 8, padding: '8px 24px', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}>
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
+            <FormField label="Price (VND)">
+              <input {...inp()} type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: Number(e.target.value) }))} />
+            </FormField>
+            <FormField label="Stock">
+              <input {...inp()} type="number" value={form.stock} onChange={e => setForm(f => ({ ...f, stock: Number(e.target.value) }))} />
+            </FormField>
+          </div>
+          <FormField label="Description">
+            <textarea {...inp()} value={form.description || ''} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} />
+          </FormField>
+          <FormField label="Image path (e.g. images/macbook-air-m1.jpg)">
+            <input {...inp()} value={form.image || ''} onChange={e => setForm(f => ({ ...f, image: e.target.value || null }))} />
+          </FormField>
+          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+            <button onClick={save} disabled={saving}
+              style={{ background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '8px 24px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            <button onClick={cancel}
+              style={{ background: 'none', border: '1px solid #cdd8db', borderRadius: 8, padding: '8px 20px', cursor: 'pointer', fontFamily: 'inherit' }}>
+              Cancel
+            </button>
           </div>
         </div>
       )}
+
+      <table style={{ width: '100%', borderCollapse: 'collapse', background: 'var(--panel, white)', borderRadius: 10, overflow: 'hidden', boxShadow: '0 1px 4px rgba(7,59,76,.07)' }}>
+        <thead>
+          <tr style={{ background: '#f0f4f5' }}>
+            {['Name', 'Category', 'Grade', 'Battery', 'Price', 'Stock', ''].map(h => (
+              <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 600, fontSize: '0.85rem', color: '#5a7a85' }}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {products.map(p => (
+            <tr key={p.id} style={{ borderTop: '1px solid #f0f4f5' }}>
+              <td style={{ padding: '10px 14px', fontWeight: 600 }}>{p.name}</td>
+              <td style={{ padding: '10px 14px', fontSize: '0.85rem', color: '#5a7a85' }}>{CAT_LABEL[p.category] || p.category}</td>
+              <td style={{ padding: '10px 14px' }}><GradeBadge grade={p.grade} /></td>
+              <td style={{ padding: '10px 14px', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.9rem' }}>{p.battery !== null ? `${p.battery}%` : '—'}</td>
+              <td style={{ padding: '10px 14px', fontWeight: 600 }}>{formatMoney(p.price)}</td>
+              <td style={{ padding: '10px 14px', fontFamily: 'JetBrains Mono, monospace' }}>{p.stock}</td>
+              <td style={{ padding: '10px 14px' }}>
+                <button onClick={() => startEdit(p)}
+                  style={{ background: 'none', border: '1px solid #cdd8db', borderRadius: 6, padding: '4px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}>
+                  Edit
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </main>
   )
 }

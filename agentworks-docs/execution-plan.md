@@ -1,41 +1,50 @@
-# Execution Plan — Take Ownership
+# Execution Plan
 
-## Goal
-Build all 6 missing frontend pages for the Take Ownership web shop in one pass. Backend is complete.
+## Phases
 
-## Scope
-- Brownfield: scaffold + backend done; 6 page stubs to fill.
-- Not in scope: sign-in, payment, image upload, dark mode, phone layout.
+### Phase 1 — Project scaffold (target: ~20 min)
+- `package.json` at root with npm workspaces, 4 npm scripts (install/dev/seed/test)
+- `pyproject.toml` + `uv.lock` for backend
+- `backend/app/` skeleton: main.py, db.py, models.py
+- `backend/seed.py` loading seed/seed-products.json
+- `frontend/` Vite + React + TypeScript setup
+- Verify: `npm install` runs, `npm run seed` creates DB, `npm run dev` starts both
 
-## Work items
+### Phase 2 — Backend API (target: ~20 min)
+- GET /products (with search, category, grade filter)
+- GET /products/{id}
+- GET /categories, GET /grades
+- POST /cart/checkout → creates order, decrements stock
+- GET /admin/products, POST /admin/products, PUT /admin/products/{id}
+- GET /admin/orders
+- Static file serving for seed/images/
+- backend/rules/shipping.py + stock.py with pytest tests
 
-| # | Page | Route | Key features |
-|---|---|---|---|
-| 1 | ProductPage | `/product/:id` | Photo, grade badge, battery bar, qty picker, add to cart |
-| 2 | CartPage | `/cart` | Line items, qty controls, remove, subtotal/shipping/total |
-| 3 | CheckoutPage | `/checkout` | 4 required fields, validation, createOrder, navigate to confirmation |
-| 4 | ConfirmationPage | `/confirmation` | Order code, total from router state |
-| 5 | AdminProducts | `/admin/products` | Table of products, add/edit modal form |
-| 6 | AdminOrders | `/admin/orders` | Table newest-first, status badges |
+### Phase 3 — Frontend store (target: ~25 min)
+- `frontend/src/api.ts` — all API calls
+- Shared components: Header (cart count), GradeBadge, BatteryBar, MoneyFormat
+- Home page: product grid, search, category + grade filters
+- Product page: detail view, quantity picker, add to cart
+- Cart page: line items, quantities, subtotal/shipping/total
+- Checkout page: form with validation, POST order
+- Confirmation page: order code + total
 
-## Decisions
-- Cart state lives in React context (`useCart`) — no localStorage needed for base requirement.
-- Shipping threshold replicated in frontend display (500.000 ₫) to match `backend/app/rules.py`.
-- Admin form opens as a modal overlay (no separate route) to keep routing simple.
-- Battery field hidden when category = Accessory.
-- Image field accepts relative path string (matches seed format).
+### Phase 4 — Frontend admin + tests (target: ~15 min)
+- AdminProducts page: table, add form, edit form
+- AdminOrders page: table newest-first
+- Vitest unit tests for MoneyFormat and shipping display
+- Playwright e2e: add to cart → checkout → confirm order code
 
-## Sequence
-1. Read all existing files (backend routes, models, api.ts, App.tsx, hooks, components).
-2. Build all 6 pages.
-3. Commit: `Build: all 6 frontend pages`.
-4. Add agentworks-docs top-level files (this file, requirements.md).
-5. Commit: `Define: agentworks-docs requirements and execution plan`.
+### Phase 5 — Verify and submit (target: ~10 min)
+- `npm test` → fix any failures
+- Manual check of all 8 success criteria
+- Write SUBMISSION.md
+- Commit and push
 
-## Status
-- [x] ProductPage — done
-- [x] CartPage — done
-- [x] CheckoutPage — done
-- [x] ConfirmationPage — done
-- [x] AdminProducts — done
-- [x] AdminOrders — done
+## Commit cadence
+At least 5 commits spread over 45+ minutes:
+1. `Define: requirements and plan`
+2. `Build: scaffold and backend`
+3. `Build: frontend store`
+4. `Build: admin and tests`
+5. `Deploy: submission`

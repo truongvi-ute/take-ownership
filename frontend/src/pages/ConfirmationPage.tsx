@@ -1,47 +1,40 @@
-import { useLocation, Link } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { formatMoney } from '../api'
 
 export default function ConfirmationPage() {
-  const { state } = useLocation() as { state: { code: string; total: number; shipping_fee: number } | null }
+  const { state } = useLocation() as { state: { order_code: string; total: number } | null }
+  const navigate = useNavigate()
 
-  if (!state?.code) {
+  if (!state?.order_code) {
     return (
-      <main style={{ padding: 24, textAlign: 'center' }}>
-        <p style={{ color: '#5a7a85', marginBottom: 16 }}>No order found.</p>
-        <Link to="/" style={{ color: 'var(--brand-info)' }}>← Back to store</Link>
+      <main style={{ padding: 24, maxWidth: 500, margin: '0 auto', textAlign: 'center' }}>
+        <p style={{ color: '#5a7a85', marginTop: 48 }}>No order found.</p>
+        <button onClick={() => navigate('/')} style={{ marginTop: 16, background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '10px 24px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>Go home</button>
       </main>
     )
   }
 
   return (
-    <main style={{ padding: 24, maxWidth: 500, margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ fontSize: '3rem', marginBottom: 12 }}>✓</div>
-      <h1 style={{ fontSize: '1.4rem', marginBottom: 8 }}>Order placed!</h1>
-      <div style={{ background: 'var(--panel)', borderRadius: 12, padding: '20px 24px', marginBottom: 20, boxShadow: '0 2px 8px rgba(7,59,76,.07)' }}>
-        <div style={{ fontSize: '0.85rem', color: '#5a7a85', marginBottom: 4 }}>Order code</div>
-        <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '1.3rem', fontWeight: 700, color: 'var(--brand-primary)', marginBottom: 16 }}>
-          {state.code}
+    <main style={{ padding: 24, maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
+      <div style={{ marginTop: 48, background: 'var(--panel, white)', borderRadius: 16, padding: '40px 32px', boxShadow: '0 2px 12px rgba(7,59,76,.08)' }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>✅</div>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 8 }}>Order placed</h1>
+        <p style={{ color: '#5a7a85', marginBottom: 24 }}>We'll contact you to arrange delivery.</p>
+
+        <div style={{ background: '#f0f4f5', borderRadius: 10, padding: '16px 24px', marginBottom: 24 }}>
+          <div style={{ fontSize: '0.8rem', color: '#5a7a85', marginBottom: 4 }}>Order code</div>
+          <div style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 700, fontSize: '1.2rem', letterSpacing: 1 }}>{state.order_code}</div>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: 6 }}>
-          <span>Shipping</span>
-          <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>
-            {state.shipping_fee === 0 ? <span style={{ color: '#06D6A0', fontWeight: 600 }}>Free</span> : formatMoney(state.shipping_fee)}
-          </span>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1.05rem', marginBottom: 28 }}>
+          <span>Total paid</span><span>{formatMoney(state.total)}</span>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, borderTop: '1px solid #e0e9ec', paddingTop: 8 }}>
-          <span>Total</span>
-          <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{formatMoney(state.total)}</span>
-        </div>
+
+        <button onClick={() => navigate('/')}
+          style={{ background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: '10px 28px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '1rem' }}>
+          Back to store
+        </button>
       </div>
-      <p style={{ color: '#5a7a85', fontSize: '0.9rem', marginBottom: 20 }}>
-        We'll contact you at the phone number you provided to confirm delivery.
-      </p>
-      <Link to="/" style={{
-        background: 'var(--brand-primary)', color: 'var(--brand-ink)',
-        borderRadius: 8, padding: '10px 28px', fontWeight: 700, display: 'inline-block'
-      }}>
-        Back to store
-      </Link>
     </main>
   )
 }

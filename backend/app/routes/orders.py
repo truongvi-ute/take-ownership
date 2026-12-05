@@ -1,103 +1,93 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, insert, update
-from sqlalchemy.engine import Connection
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
 from pydantic import BaseModel
 from typing import List
-from datetime import datetime, timezone
 import uuid
+from ..db import engine
+from ..models import products, orders, order_lines
+from ..shipping import calculate_total
 
-from ..db import get_conn
-from ..models import products_table, orders_table, order_lines_table
-from ..rules import calc_total, check_stock
-
-router = APIRouter()
+router = APIRouter(tags=["orders"])
 
 
-class OrderLineIn(BaseModel):
-    product_id: int
+class CartLine(BaseModel):
+    product_id: str
     quantity: int
 
 
-class OrderIn(BaseModel):
+class CheckoutRequest(BaseModel):
     customer_name: str
     customer_phone: str
     customer_email: str
     customer_address: str
-    lines: List[OrderLineIn]
+    lines: List[CartLine]
 
 
-def row_to_dict(row):
-    return dict(row._mapping)
+@router.post("/checkout")
+def checkout(req: CheckoutRequest):
+    if not req.customer_name.strip():
+        raise HTTPException(400, "Name is required")
+    if not req.customer_phone.strip():
+        raise HTTPException(400, "Phone is required")
+    if not req.customer_email.strip():
+        raise HTTPException(400, "Email is required")
+    if not req.customer_address.strip():
+        raise HTTPException(400, "Address is required")
+    if not req.lines:
+        raise HTTPException(400, "Cart is empty")
 
+    with engine.begin() as conn:
+        subtotal = 0
+        line_data = []
 
-@router.get("")
-def list_orders(conn: Connection = Depends(get_conn)):
-    rows = conn.execute(
-        select(orders_table).order_by(orders_table.c.id.desc())
-    ).fetchall()
-    result = []
-    for row in rows:
-        order = row_to_dict(row)
-        lines = conn.execute(
-            select(order_lines_table).where(order_lines_table.c.order_id == order["id"])
-        ).fetchall()
-        order["lines"] = [row_to_dict(l) for l in lines]
-        result.append(order)
-    return result
+        for line in req.lines:
+            row = conn.execute(
+                select(products).where(products.c.id == line.product_id)
+            ).fetchone()
+            if not row:
+                raise HTTPException(400, f"Product {line.product_id} not found")
+            if row.stock == 0:
+                raise HTTPException(400, f"{row.name} is sold out")
+            if line.quantity > row.stock:
+                raise HTTPException(400, f"{row.name} only has {row.stock} in stock")
 
+            subtotal += row.price * line.quantity
+            line_data.append({
+                "product_id": row.id,
+                "product_name": row.name,
+                "unit_price": row.price,
+                "quantity": line.quantity,
+                "stock": row.stock,
+            })
 
-@router.post("", status_code=201)
-def create_order(data: OrderIn, conn: Connection = Depends(get_conn)):
-    # Validate and fetch products
-    items = []
-    subtotal = 0
-    for line in data.lines:
-        product = conn.execute(
-            select(products_table).where(products_table.c.id == line.product_id)
-        ).fetchone()
-        if not product:
-            raise HTTPException(status_code=404, detail=f"Product {line.product_id} not found")
-        p = row_to_dict(product)
-        if not check_stock(p["stock"], line.quantity):
-            raise HTTPException(
-                status_code=400,
-                detail=f"Insufficient stock for {p['name']} (available: {p['stock']})"
-            )
-        items.append({"product": p, "quantity": line.quantity})
-        subtotal += p["price"] * line.quantity
+        shipping_fee, total = calculate_total(subtotal)
+        order_code = "TO-" + uuid.uuid4().hex[:8].upper()
 
-    totals = calc_total(subtotal)
-    code = "TO-" + uuid.uuid4().hex[:8].upper()
-    created_at = datetime.now(timezone.utc).isoformat()
-
-    order_id = conn.execute(
-        insert(orders_table).values(
-            code=code,
-            customer_name=data.customer_name,
-            customer_phone=data.customer_phone,
-            customer_email=data.customer_email,
-            customer_address=data.customer_address,
-            shipping_fee=totals["shipping_fee"],
-            total=totals["total"],
+        result = conn.execute(orders.insert().values(
+            code=order_code,
+            customer_name=req.customer_name,
+            customer_phone=req.customer_phone,
+            customer_email=req.customer_email,
+            customer_address=req.customer_address,
+            subtotal=subtotal,
+            shipping_fee=shipping_fee,
+            total=total,
             status="New",
-            created_at=created_at,
-        )
-    ).inserted_primary_key[0]
-
-    # Insert lines and reduce stock
-    for item in items:
-        conn.execute(insert(order_lines_table).values(
-            order_id=order_id,
-            product_id=item["product"]["id"],
-            product_name=item["product"]["name"],
-            unit_price=item["product"]["price"],
-            quantity=item["quantity"],
         ))
-        conn.execute(
-            update(products_table)
-            .where(products_table.c.id == item["product"]["id"])
-            .values(stock=item["product"]["stock"] - item["quantity"])
-        )
+        order_id = result.inserted_primary_key[0]
 
-    conn.commit()
-    return {"code": code, "total": totals["total"], "shipping_fee": totals["shipping_fee"]}
+        for ld in line_data:
+            conn.execute(order_lines.insert().values(
+                order_id=order_id,
+                product_id=ld["product_id"],
+                product_name=ld["product_name"],
+                unit_price=ld["unit_price"],
+                quantity=ld["quantity"],
+            ))
+            conn.execute(
+                products.update()
+                .where(products.c.id == ld["product_id"])
+                .values(stock=ld["stock"] - ld["quantity"])
+            )
+
+    return {"order_code": order_code, "total": total, "shipping_fee": shipping_fee}
