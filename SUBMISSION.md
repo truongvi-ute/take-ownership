@@ -1,8 +1,8 @@
 # Submission: Take Ownership Web Shop
 
 ## Team members
-- Nguyen Vi (backend)
-- (Frontend team member)
+- **NGUYỄN ĐOÀN TRƯỜNG VĨ** (backend)
+- **ĐÀO NGUYỄN NHẬT ANH** (frontend)
 
 ## App URL
 http://localhost:5173
