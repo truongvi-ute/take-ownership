@@ -48,8 +48,14 @@ export interface CheckoutRequest {
 }
 
 // Products (store)
-export const getProducts = (params?: { search?: string; category?: string; grade?: string }) =>
-  fetch(`${BASE}/products?${new URLSearchParams(params as Record<string, string>)}`).then(r => r.json() as Promise<Product[]>)
+export const getProducts = (params?: { search?: string; category?: string; grade?: string }) => {
+  const clean: Record<string, string> = {}
+  if (params?.search) clean.search = params.search
+  if (params?.category) clean.category = params.category
+  if (params?.grade) clean.grade = params.grade
+  const qs = new URLSearchParams(clean).toString()
+  return fetch(`${BASE}/products${qs ? '?' + qs : ''}`).then(r => r.json() as Promise<Product[]>)
+}
 
 export const getProduct = (id: string) =>
   fetch(`${BASE}/products/${id}`).then(r => r.json() as Promise<Product>)
