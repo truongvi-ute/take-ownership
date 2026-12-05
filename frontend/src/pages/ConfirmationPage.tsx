@@ -4,185 +4,107 @@ import { formatMoney } from '../api'
 
 export default function ConfirmationPage() {
   const { state } = useLocation() as { state: { order_code: string; total: number } | null }
-  const navigate = useNavigate()
-  const [visible, setVisible] = useState(false)
+  const navigate  = useNavigate()
+  const [show, setShow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setShow(true), 60); return () => clearTimeout(t) }, [])
 
-  useEffect(() => {
-    // stagger the reveal for a satisfying entry
-    const t = setTimeout(() => setVisible(true), 60)
-    return () => clearTimeout(t)
-  }, [])
-
-  if (!state?.order_code) {
-    return (
-      <main style={{
-        minHeight: 'calc(100vh - 64px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ color: '#5a7a85', marginBottom: 20 }}>Không tìm thấy đơn hàng.</p>
-          <button onClick={() => navigate('/')}
-            style={{
-              background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
-              color: 'var(--brand-ink)', border: 'none', borderRadius: 10,
-              padding: '10px 28px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-            }}>Về trang chủ</button>
-        </div>
-      </main>
-    )
-  }
+  if (!state?.order_code) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div style={{ textAlign: 'center' }}>
+        <p style={{ color: 'var(--ink2)', marginBottom: 'var(--s16)' }}>Không tìm thấy đơn hàng.</p>
+        <button onClick={() => navigate('/')} style={{ height: 36, padding: '0 var(--s20)', borderRadius: 'var(--r8)', border: 'none', background: 'var(--green)', color: 'var(--ink)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Về trang chủ</button>
+      </div>
+    </div>
+  )
 
   return (
-    <main style={{
-      minHeight: 'calc(100vh - 64px)',
+    /* Full-page green zone — first time green dominates, signals completion */
+    <div style={{
+      minHeight: 'calc(100vh - 56px)',
+      background: 'linear-gradient(160deg, #032018 0%, #054030 50%, #07583e 100%)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: 24,
-      background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(6,214,160,.08) 0%, transparent 70%)',
+      padding: 'var(--s24)',
     }}>
       <div style={{
-        maxWidth: 480, width: '100%',
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0) scale(1)' : 'translateY(24px) scale(0.97)',
-        transition: 'opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1)',
+        maxWidth: 440, width: '100%',
+        opacity: show ? 1 : 0,
+        transform: show ? 'none' : 'translateY(16px) scale(.97)',
+        transition: 'opacity .5s var(--ease-o), transform .5s var(--ease-o)',
       }}>
-        {/* Success card */}
+        {/* Card — dark glass on green bg */}
         <div style={{
-          background: 'var(--panel)',
-          borderRadius: 24,
-          boxShadow: '0 24px 80px rgba(7,59,76,.14), 0 0 0 1px rgba(7,59,76,.05)',
+          background: 'rgba(255,255,255,.07)',
+          border: '1px solid rgba(255,255,255,.12)',
+          borderRadius: 'var(--r24)',
           overflow: 'hidden',
-          textAlign: 'center',
+          backdropFilter: 'blur(20px)',
         }}>
-          {/* Top band */}
-          <div style={{
-            background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
-            padding: '36px 32px 44px',
-            position: 'relative',
-            overflow: 'hidden',
-          }}>
-            {/* Background rings */}
-            {[180, 240, 300].map((size, i) => (
-              <div key={i} style={{
-                position: 'absolute', top: '50%', left: '50%',
-                transform: `translate(-50%, -50%)`,
-                width: size, height: size,
-                borderRadius: '50%',
-                border: '1px solid rgba(255,255,255,.12)',
-                pointerEvents: 'none',
-              }} />
-            ))}
-
-            {/* Checkmark */}
+          {/* Top — check + headline */}
+          <div style={{ padding: 'var(--s40) var(--s32) var(--s32)', textAlign: 'center' }}>
+            {/* Check circle */}
             <div style={{
-              width: 80, height: 80, margin: '0 auto 16px',
-              background: 'rgba(255,255,255,.25)',
-              borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 40,
-              boxShadow: '0 8px 32px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.4)',
-              backdropFilter: 'blur(8px)',
-              transform: visible ? 'scale(1) rotate(0deg)' : 'scale(0.5) rotate(-20deg)',
-              transition: 'transform .6s cubic-bezier(.34,1.56,.64,1) .2s',
-            }}>✓</div>
-
-            <h1 style={{
-              color: 'var(--brand-ink)', fontWeight: 900, fontSize: '1.4rem',
-              marginBottom: 6, letterSpacing: '-0.02em',
-            }}>Đặt hàng thành công!</h1>
-            <p style={{ color: 'rgba(7,59,76,.7)', fontSize: '0.9rem' }}>
-              Chúng tôi sẽ liên hệ để sắp xếp giao hàng.
-            </p>
+              width: 72, height: 72, borderRadius: '50%', margin: '0 auto var(--s20)',
+              background: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 0 40px rgba(5,201,143,.5)',
+              transform: show ? 'scale(1)' : 'scale(.6)',
+              transition: 'transform .6s .15s var(--spring)',
+              animation: show ? 'pop .5s .15s var(--spring) both' : 'none',
+            }}>
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                <path d="M5 14l6.5 6.5L23 8" stroke="#0A2E3A" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h1 style={{ color: '#fff', fontWeight: 800, fontSize: 'var(--f24)', letterSpacing: '-0.02em', marginBottom: 'var(--s8)' }}>Đặt hàng thành công!</h1>
+            <p style={{ color: 'rgba(255,255,255,.55)', fontSize: 'var(--f14)' }}>Chúng tôi sẽ liên hệ sắp xếp giao hàng.</p>
           </div>
 
-          {/* Body */}
-          <div style={{ padding: '28px 32px 32px' }}>
-            {/* Order code */}
-            <div style={{
-              background: 'var(--bg)',
-              borderRadius: 14,
-              padding: '18px 24px',
-              marginBottom: 20,
-              border: '2px dashed rgba(7,59,76,.1)',
-              position: 'relative',
-            }}>
-              <div style={{ fontSize: '0.78rem', color: '#5a7a85', fontWeight: 600, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                Mã đơn hàng
-              </div>
-              <div style={{
-                fontFamily: 'JetBrains Mono, monospace', fontWeight: 900,
-                fontSize: '1.5rem', letterSpacing: '0.08em', color: 'var(--brand-ink)',
+          {/* Order code — the deliverable */}
+          <div style={{ margin: '0 var(--s24) var(--s24)', background: 'rgba(5,201,143,.1)', border: '1px solid rgba(5,201,143,.2)', borderRadius: 'var(--r12)', padding: 'var(--s16) var(--s20)', textAlign: 'center' }}>
+            <p style={{ fontSize: 'var(--f11)', color: 'rgba(5,201,143,.7)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 'var(--s8)' }}>Mã đơn hàng</p>
+            <p style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 900, fontSize: 'var(--f28)', letterSpacing: '0.06em', color: 'var(--green)' }}>{state.order_code}</p>
+          </div>
+
+          {/* Total */}
+          <div style={{ margin: '0 var(--s24) var(--s20)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--s12) 0', borderTop: '1px solid rgba(255,255,255,.08)', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
+            <span style={{ color: 'rgba(255,255,255,.55)', fontSize: 'var(--f13)' }}>Tổng thanh toán</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 'var(--f20)', color: '#fff' }}>{formatMoney(state.total)}</span>
+          </div>
+
+          {/* Next steps — staggered fade */}
+          <div style={{ padding: '0 var(--s24) var(--s24)' }}>
+            {[
+              { icon: '📱', text: 'Nhân viên gọi xác nhận trong 24 giờ' },
+              { icon: '📦', text: 'Giao hàng trong 2–3 ngày làm việc' },
+              { icon: '🛡', text: 'Bảo hành 30 ngày kể từ ngày nhận' },
+            ].map((s, i) => (
+              <div key={i} style={{
+                display: 'flex', gap: 'var(--s10)', alignItems: 'flex-start',
+                marginBottom: i < 2 ? 'var(--s12)' : 0,
+                opacity: show ? 1 : 0,
+                transform: show ? 'none' : 'translateX(-8px)',
+                transition: `opacity .4s ${.3 + i * .08}s var(--ease-o), transform .4s ${.3 + i * .08}s var(--ease-o)`,
               }}>
-                {state.order_code}
+                <span style={{ fontSize: 16, flexShrink: 0, marginTop: 1 }}>{s.icon}</span>
+                <p style={{ fontSize: 'var(--f13)', color: 'rgba(255,255,255,.55)', lineHeight: 1.5 }}>{s.text}</p>
               </div>
-            </div>
+            ))}
+          </div>
 
-            {/* Total */}
-            <div style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              padding: '14px 0',
-              borderTop: '1px solid rgba(7,59,76,.07)',
-              borderBottom: '1px solid rgba(7,59,76,.07)',
-              marginBottom: 24,
-            }}>
-              <span style={{ color: '#5a7a85', fontSize: '0.9rem', fontWeight: 600 }}>Tổng thanh toán</span>
-              <span style={{
-                fontFamily: 'JetBrains Mono, monospace', fontWeight: 900,
-                fontSize: '1.3rem', color: 'var(--brand-ink)',
-              }}>{formatMoney(state.total)}</span>
-            </div>
-
-            {/* Steps */}
-            <div style={{ marginBottom: 28, textAlign: 'left' }}>
-              {[
-                { icon: '📱', text: 'Nhân viên sẽ gọi xác nhận trong 24 giờ' },
-                { icon: '📦', text: 'Đóng gói và giao trong 2–3 ngày làm việc' },
-                { icon: '🔧', text: 'Bảo hành 30 ngày cho mọi sản phẩm' },
-              ].map((s, i) => (
-                <div key={i} style={{
-                  display: 'flex', gap: 12, alignItems: 'flex-start',
-                  marginBottom: i < 2 ? 12 : 0,
-                  opacity: visible ? 1 : 0,
-                  transform: visible ? 'translateX(0)' : 'translateX(-12px)',
-                  transition: `opacity .4s ease ${.3 + i * .1}s, transform .4s ease ${.3 + i * .1}s`,
-                }}>
-                  <span style={{
-                    width: 32, height: 32, borderRadius: '50%',
-                    background: 'linear-gradient(135deg, rgba(6,214,160,.15), rgba(6,214,160,.05))',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 15, flexShrink: 0, border: '1px solid rgba(6,214,160,.2)',
-                  }}>{s.icon}</span>
-                  <span style={{ color: '#4a6572', fontSize: '0.88rem', lineHeight: 1.5, paddingTop: 6 }}>{s.text}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* CTA */}
-            <button onClick={() => navigate('/')}
-              style={{
-                width: '100%',
-                background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
-                color: 'var(--brand-ink)', border: 'none', borderRadius: 12,
-                padding: '13px', fontWeight: 900, cursor: 'pointer',
-                fontFamily: 'inherit', fontSize: '1rem',
-                boxShadow: '0 6px 24px rgba(6,214,160,.4)',
-                transition: 'transform .15s, box-shadow .15s',
-                letterSpacing: '-0.01em',
-              }}
-              onMouseEnter={e => {
-                const b = e.currentTarget as HTMLButtonElement
-                b.style.transform = 'translateY(-2px)'
-                b.style.boxShadow = '0 10px 32px rgba(6,214,160,.5)'
-              }}
-              onMouseLeave={e => {
-                const b = e.currentTarget as HTMLButtonElement
-                b.style.transform = ''; b.style.boxShadow = '0 6px 24px rgba(6,214,160,.4)'
-              }}
-            >
-              Tiếp tục mua sắm
-            </button>
+          {/* CTA — back to store */}
+          <div style={{ padding: '0 var(--s24) var(--s32)' }}>
+            <button onClick={() => navigate('/')} style={{
+              width: '100%', height: 46, borderRadius: 'var(--r10)', border: 'none',
+              background: 'var(--green)', color: 'var(--ink)', fontWeight: 700, fontSize: 'var(--f14)',
+              cursor: 'pointer', fontFamily: 'inherit',
+              boxShadow: 'var(--z-green)',
+              transition: `transform var(--fast) var(--spring)`,
+            }}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'}
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.transform = ''}
+            >Tiếp tục mua sắm</button>
           </div>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

@@ -3,241 +3,200 @@ import { Link } from 'react-router-dom'
 import { getProducts, formatMoney, imageUrl, type Product } from '../api'
 import GradeBadge from '../components/GradeBadge'
 
-const CATEGORIES = [
-  { value: '', label: 'Tất cả', icon: '✦' },
-  { value: 'laptop', label: 'Laptop', icon: '💻' },
-  { value: 'dien-thoai', label: 'Điện thoại', icon: '📱' },
-  { value: 'may-tinh-bang', label: 'Máy tính bảng', icon: '📟' },
-  { value: 'phu-kien', label: 'Phụ kiện', icon: '🎧' },
+/* ─── constants ───────────────────────────────────────────── */
+const CATS = [
+  { v: '', label: 'Tất cả' },
+  { v: 'laptop',         label: 'Laptop' },
+  { v: 'dien-thoai',     label: 'Điện thoại' },
+  { v: 'may-tinh-bang',  label: 'Máy tính bảng' },
+  { v: 'phu-kien',       label: 'Phụ kiện' },
 ]
 const GRADES = [
-  { value: '', label: 'Mọi grade' },
-  { value: 'A', label: 'Grade A' },
-  { value: 'B', label: 'Grade B' },
-  { value: 'C', label: 'Grade C' },
-  { value: 'Parts', label: 'Parts' },
+  { v: '', l: 'Mọi grade' }, { v: 'A', l: 'Grade A' },
+  { v: 'B', l: 'Grade B' },  { v: 'C', l: 'Grade C' },
+  { v: 'Parts', l: 'Parts' },
 ]
 const SORTS = [
-  { value: '', label: 'Mặc định' },
-  { value: 'price-asc', label: '↑ Giá tăng' },
-  { value: 'price-desc', label: '↓ Giá giảm' },
-  { value: 'battery-desc', label: '🔋 Pin cao' },
-  { value: 'battery-asc', label: '🪫 Pin thấp' },
+  { v: '', l: 'Mặc định' },
+  { v: 'price-asc',    l: '↑ Giá' },
+  { v: 'price-desc',   l: '↓ Giá' },
+  { v: 'battery-desc', l: '🔋 Pin cao' },
+  { v: 'battery-asc',  l: '🪫 Pin thấp' },
 ]
 
-const GRADE_RING: Record<string, string> = {
-  A: '#06D6A0', B: '#FFC145', C: '#F78C6B', Parts: '#EF476F',
+function sortBy(arr: Product[], s: string) {
+  const c = [...arr]
+  if (s === 'price-asc')    return c.sort((a, b) => a.price - b.price)
+  if (s === 'price-desc')   return c.sort((a, b) => b.price - a.price)
+  if (s === 'battery-desc') return c.sort((a, b) => (b.battery ?? -1) - (a.battery ?? -1))
+  if (s === 'battery-asc')  return c.sort((a, b) => (a.battery ?? 999) - (b.battery ?? 999))
+  return c
 }
 
-function sortProducts(products: Product[], sort: string): Product[] {
-  const copy = [...products]
-  switch (sort) {
-    case 'price-asc':    return copy.sort((a, b) => a.price - b.price)
-    case 'price-desc':   return copy.sort((a, b) => b.price - a.price)
-    case 'battery-desc': return copy.sort((a, b) => (b.battery ?? -1) - (a.battery ?? -1))
-    case 'battery-asc':  return copy.sort((a, b) => (a.battery ?? 999) - (b.battery ?? 999))
-    default: return copy
-  }
-}
-
+/* ─── Home ─────────────────────────────────────────────────── */
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([])
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [grade, setGrade] = useState('')
-  const [sort, setSort] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [search, setSearch]     = useState('')
+  const [cat, setCat]           = useState('')
+  const [grade, setGrade]       = useState('')
+  const [sort, setSort]         = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    getProducts({ search: search || undefined, category: category || undefined, grade: grade || undefined })
+    getProducts({ search: search || undefined, category: cat || undefined, grade: grade || undefined })
       .then(setProducts)
-  }, [search, category, grade])
+  }, [search, cat, grade])
 
-  const displayed = sortProducts(products, sort)
+  const list = sortBy(products, sort)
 
   return (
     <div>
-      {/* ═══ HERO ═══ */}
+
+      {/* ══ HERO — dark zone, 1 message, no CTAs ══ */}
       <section style={{
-        background: 'linear-gradient(160deg, var(--c-ink) 0%, #0d5570 55%, #0f6b8a 100%)',
-        padding: 'var(--sp-48) var(--sp-24) 56px',
-        position: 'relative',
-        overflow: 'hidden',
+        background: 'linear-gradient(155deg, #061E26 0%, #0C3E52 55%, #0E5068 100%)',
+        padding: 'var(--s48) var(--s24) var(--s56)',
+        position: 'relative', overflow: 'hidden',
       }}>
-        {/* Ambient blobs */}
+        {/* Soft light bleed — accent used as ambient, not UI */}
         <div aria-hidden style={{
-          position: 'absolute', top: -80, right: -80, width: 400, height: 400, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(6,214,160,.2) 0%, transparent 65%)',
-          pointerEvents: 'none',
+          position: 'absolute', top: -120, right: -120,
+          width: 480, height: 480, borderRadius: '50%', pointerEvents: 'none',
+          background: 'radial-gradient(circle, rgba(5,201,143,.14) 0%, transparent 60%)',
         }} />
         <div aria-hidden style={{
-          position: 'absolute', bottom: -60, left: '15%', width: 280, height: 280, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(255,193,69,.12) 0%, transparent 65%)',
-          pointerEvents: 'none',
+          position: 'absolute', bottom: -80, left: '25%',
+          width: 300, height: 300, borderRadius: '50%', pointerEvents: 'none',
+          background: 'radial-gradient(circle, rgba(245,183,49,.09) 0%, transparent 60%)',
         }} />
 
         <div style={{ maxWidth: 1040, margin: '0 auto', position: 'relative' }}>
-          {/* Eyebrow */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-6)',
-            background: 'rgba(6,214,160,.12)',
-            border: '1px solid rgba(6,214,160,.25)',
-            borderRadius: 'var(--r-full)',
-            padding: 'var(--sp-4) var(--sp-16)',
-            marginBottom: 'var(--sp-20)',
-          }}>
-            <span style={{ color: 'var(--c-green)', fontSize: 'var(--t-11)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              ♻️ Thiết bị tân trang · Kiểm định chất lượng
-            </span>
-          </div>
+          {/* Category tag — quiet, not flashy */}
+          <p style={{
+            fontSize: 'var(--f11)', fontWeight: 600, letterSpacing: '0.1em',
+            textTransform: 'uppercase', color: 'rgba(5,201,143,.75)',
+            marginBottom: 'var(--s16)',
+          }}>Thiết bị tân trang · kiểm định chất lượng</p>
 
-          {/* Headline */}
+          {/* Headline — weight contrast: heavy/light alternation */}
           <h1 style={{
-            fontSize: 'clamp(var(--t-28), 4.5vw, var(--t-40))',
-            fontWeight: 900, lineHeight: 1.12,
-            letterSpacing: '-0.03em',
-            color: '#fff', marginBottom: 'var(--sp-16)',
-            maxWidth: 560,
+            fontSize: 'clamp(var(--f28), 4vw, var(--f40))',
+            lineHeight: 1.1, letterSpacing: '-0.03em',
+            color: '#fff', marginBottom: 'var(--s16)', maxWidth: 520,
           }}>
-            Công nghệ tốt<br />
-            <span style={{
-              background: 'linear-gradient(90deg, var(--c-green) 0%, var(--c-yellow) 100%)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>giá không cần cao</span>
+            <span style={{ fontWeight: 900 }}>Công nghệ tốt</span><br />
+            <span style={{ fontWeight: 300, color: 'rgba(255,255,255,.65)' }}>giá không cần cao</span>
           </h1>
 
-          <p style={{
-            fontSize: 'var(--t-16)', color: 'rgba(255,255,255,.58)',
-            lineHeight: 1.65, maxWidth: 440, marginBottom: 'var(--sp-32)',
-          }}>
-            Laptop, điện thoại, máy tính bảng tân trang — đã kiểm tra kỹ,
+          <p style={{ fontSize: 'var(--f14)', color: 'rgba(255,255,255,.45)', lineHeight: 1.7, maxWidth: 400, marginBottom: 'var(--s40)' }}>
+            Laptop, điện thoại, máy tính bảng — đã kiểm tra kỹ,
             grade rõ ràng, bảo hành 30 ngày.
           </p>
 
-          {/* Stats */}
-          <div style={{ display: 'flex', gap: 'var(--sp-32)', flexWrap: 'wrap' }}>
+          {/* Stats — mono font, restrained */}
+          <div style={{ display: 'flex', gap: 'var(--s40)', flexWrap: 'wrap' }}>
             {[
-              { n: `${displayed.length}+`, l: 'sản phẩm' },
+              { n: `${list.length}`, l: 'sản phẩm' },
               { n: '30 ngày', l: 'bảo hành' },
               { n: '4 cấp', l: 'kiểm định' },
-              { n: '100%', l: 'đã test' },
             ].map(s => (
               <div key={s.l}>
-                <div style={{ color: 'var(--c-green)', fontWeight: 900, fontSize: 'var(--t-20)', fontFamily: "'JetBrains Mono', monospace", lineHeight: 1 }}>{s.n}</div>
-                <div style={{ color: 'rgba(255,255,255,.45)', fontSize: 'var(--t-12)', fontWeight: 500, marginTop: 3 }}>{s.l}</div>
+                <div style={{ color: 'rgba(5,201,143,.9)', fontWeight: 700, fontSize: 'var(--f20)', fontFamily: "'JetBrains Mono', monospace", lineHeight: 1 }}>{s.n}</div>
+                <div style={{ color: 'rgba(255,255,255,.35)', fontSize: 'var(--f12)', marginTop: 4 }}>{s.l}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ═══ FILTER BAR ═══ */}
+      {/* ══ FILTER — neutral zone, sticky ══ */}
       <div style={{
-        background: 'var(--c-surface)',
-        borderBottom: '1px solid rgba(7,59,76,.07)',
+        background: 'var(--surface)',
+        borderBottom: '1px solid var(--line)',
         position: 'sticky', top: 56, zIndex: 100,
-        boxShadow: '0 2px 12px rgba(7,59,76,.05)',
       }}>
         <div style={{
           maxWidth: 1040, margin: '0 auto',
-          display: 'flex', gap: 'var(--sp-12)',
-          padding: 'var(--sp-12) var(--sp-24)',
-          alignItems: 'center', flexWrap: 'wrap',
+          display: 'flex', gap: 'var(--s10)', alignItems: 'center',
+          padding: 'var(--s10) var(--s24)', flexWrap: 'wrap',
         }}>
-          {/* Search */}
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
-              style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-              <circle cx="6" cy="6" r="4.5" stroke="#9bb5bc" strokeWidth="1.5"/>
-              <path d="M9.5 9.5L12 12" stroke="#9bb5bc" strokeWidth="1.5" strokeLinecap="round"/>
+
+          {/* Search — input with inline icon */}
+          <div style={{ position: 'relative', flex: '1 1 180px', minWidth: 160 }}>
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"
+              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+              <circle cx="5.5" cy="5.5" r="4" stroke="var(--ink3)" strokeWidth="1.4"/>
+              <path d="M9 9L11.5 11.5" stroke="var(--ink3)" strokeWidth="1.4" strokeLinecap="round"/>
             </svg>
-            <input
-              ref={searchRef}
+            <input ref={inputRef}
               placeholder="Tìm sản phẩm…"
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{
-                width: '100%', padding: 'var(--sp-8) var(--sp-12) var(--sp-8) 32px',
-                borderRadius: 'var(--r-10)', border: '1.5px solid var(--c-mist)',
-                fontFamily: 'inherit', fontSize: 'var(--t-13)',
-                outline: 'none', boxSizing: 'border-box',
-                background: 'var(--c-raised)',
-                transition: 'border-color .15s, box-shadow .15s',
+                width: '100%', padding: 'var(--s8) var(--s10) var(--s8) var(--s28)',
+                borderRadius: 'var(--r8)', border: '1px solid var(--line)',
+                fontSize: 'var(--f13)', background: 'var(--bg)',
+                outline: 'none', boxSizing: 'border-box', transition: 'border-color var(--fast)',
               }}
-              onFocus={e => { e.target.style.borderColor = 'var(--c-green)'; e.target.style.boxShadow = '0 0 0 3px rgba(6,214,160,.14)' }}
-              onBlur={e => { e.target.style.borderColor = 'var(--c-mist)'; e.target.style.boxShadow = 'none' }}
+              onFocus={e => { e.target.style.borderColor = 'var(--green)'; e.target.style.boxShadow = '0 0 0 3px rgba(5,201,143,.13)' }}
+              onBlur={e => { e.target.style.borderColor = 'var(--line)'; e.target.style.boxShadow = 'none' }}
             />
           </div>
 
-          {/* Category chips */}
-          <div style={{ display: 'flex', gap: 'var(--sp-6)', flexWrap: 'wrap' }}>
-            {CATEGORIES.map(c => {
-              const active = category === c.value
+          {/* Category — pill group, only 1 active accent */}
+          <div style={{ display: 'flex', gap: 'var(--s4)', flexWrap: 'wrap' }}>
+            {CATS.map(c => {
+              const active = cat === c.v
               return (
-                <button key={c.value} onClick={() => setCategory(c.value)} style={{
-                  display: 'flex', alignItems: 'center', gap: 4,
-                  padding: 'var(--sp-6) var(--sp-12)',
-                  borderRadius: 'var(--r-full)',
-                  border: active ? 'none' : '1.5px solid var(--c-mist)',
-                  background: active ? 'var(--c-green)' : 'transparent',
-                  color: active ? 'var(--c-ink)' : 'var(--c-muted)',
-                  fontSize: 'var(--t-12)', fontWeight: active ? 700 : 500,
+                <button key={c.v} onClick={() => setCat(c.v)} style={{
+                  padding: 'var(--s4) var(--s12)',
+                  borderRadius: 'var(--rF)',
+                  border: `1px solid ${active ? 'var(--green)' : 'var(--line)'}`,
+                  background: active ? 'var(--green)' : 'transparent',
+                  color: active ? 'var(--ink)' : 'var(--ink2)',
+                  fontSize: 'var(--f12)', fontWeight: active ? 600 : 400,
                   cursor: 'pointer', fontFamily: 'inherit',
-                  boxShadow: active ? 'var(--sh-green)' : 'none',
-                  transition: 'all .18s var(--ease-spring)',
-                  transform: active ? 'scale(1.04)' : 'scale(1)',
-                }}>
-                  <span style={{ fontSize: 11 }}>{c.icon}</span>
-                  {c.label}
-                </button>
+                  boxShadow: active ? 'var(--z-green)' : 'none',
+                  transition: `all var(--fast) var(--spring)`,
+                  transform: active ? 'scale(1.03)' : 'scale(1)',
+                }}>{c.label}</button>
               )
             })}
           </div>
 
-          {/* Grade + sort */}
-          <div style={{ display: 'flex', gap: 'var(--sp-8)', marginLeft: 'auto' }}>
-            {[
-              { value: grade, onChange: setGrade, opts: GRADES },
-              { value: sort, onChange: setSort, opts: SORTS },
-            ].map((sel, i) => (
-              <select key={i} value={sel.value} onChange={e => sel.onChange(e.target.value)}
+          {/* Grade + sort — compact selects, right-aligned */}
+          <div style={{ display: 'flex', gap: 'var(--s6)', marginLeft: 'auto' }}>
+            {[{ v: grade, s: setGrade, o: GRADES }, { v: sort, s: setSort, o: SORTS }].map((sel, i) => (
+              <select key={i} value={sel.v} onChange={e => sel.s(e.target.value)}
                 style={{
-                  padding: 'var(--sp-6) var(--sp-12)', borderRadius: 'var(--r-8)',
-                  border: '1.5px solid var(--c-mist)',
-                  fontFamily: 'inherit', fontSize: 'var(--t-12)',
-                  background: 'var(--c-raised)', cursor: 'pointer', outline: 'none',
-                  color: 'var(--c-ink)',
+                  padding: 'var(--s6) var(--s10)',
+                  border: '1px solid var(--line)', borderRadius: 'var(--r6)',
+                  fontSize: 'var(--f12)', background: 'var(--bg)',
+                  color: 'var(--ink)', cursor: 'pointer', outline: 'none',
                 }}>
-                {sel.opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                {sel.o.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
             ))}
           </div>
 
           {/* Count */}
-          <span style={{ fontSize: 'var(--t-12)', color: 'var(--c-faint)', fontFamily: "'JetBrains Mono', monospace", whiteSpace: 'nowrap' }}>
-            {displayed.length} kq
+          <span style={{ fontSize: 'var(--f11)', color: 'var(--ink3)', fontFamily: "'JetBrains Mono', monospace", whiteSpace: 'nowrap' }}>
+            {list.length} kết quả
           </span>
         </div>
       </div>
 
-      {/* ═══ GRID ═══ */}
-      <main style={{ padding: 'var(--sp-32) var(--sp-24) var(--sp-64)', maxWidth: 1040, margin: '0 auto' }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(224px, 1fr))',
-          gap: 'var(--sp-20)',
-        }}>
-          {displayed.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
+      {/* ══ GRID — light zone, cards breathe ══ */}
+      <main style={{ padding: 'var(--s28) var(--s24) var(--s64)', maxWidth: 1040, margin: '0 auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 'var(--s16)' }}>
+          {list.map((p, i) => <Card key={p.id} p={p} i={i} />)}
         </div>
 
-        {displayed.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 'var(--sp-64) 0', color: 'var(--c-muted)' }}>
-            <div style={{ fontSize: 48, marginBottom: 'var(--sp-16)' }}>📦</div>
-            <div style={{ fontWeight: 700, fontSize: 'var(--t-16)', marginBottom: 'var(--sp-8)', color: 'var(--c-ink)' }}>
-              Không tìm thấy sản phẩm
-            </div>
-            <div style={{ fontSize: 'var(--t-13)' }}>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</div>
+        {list.length === 0 && (
+          <div style={{ textAlign: 'center', padding: 'var(--s64) 0' }}>
+            <div style={{ fontSize: 48, marginBottom: 'var(--s16)', opacity: .4 }}>📦</div>
+            <p style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: 'var(--s8)' }}>Không tìm thấy sản phẩm</p>
+            <p style={{ fontSize: 'var(--f13)', color: 'var(--ink2)' }}>Thử thay đổi bộ lọc</p>
           </div>
         )}
       </main>
@@ -245,152 +204,124 @@ export default function Home() {
   )
 }
 
-function ProductCard({ product: p, index }: { product: Product; index: number }) {
-  const [hovered, setHovered] = useState(false)
-  const soldOut = p.stock === 0
-  const ring = GRADE_RING[p.grade] ?? '#06D6A0'
-  const battColor = (p.battery ?? 0) >= 80 ? '#06D6A0' : (p.battery ?? 0) >= 50 ? '#FFC145' : '#EF476F'
-  const isLowStock = !soldOut && p.stock <= 3
+/* ─── Card — visual ratio: 58% image / 42% info ─────────── */
+function Card({ p, i }: { p: Product; i: number }) {
+  const [hov, setHov] = useState(false)
+  const sold = p.stock === 0
+  const low  = !sold && p.stock <= 3
+
+  /* Battery color — semantic only */
+  const batC = (p.battery ?? 0) >= 80 ? 'var(--green)' : (p.battery ?? 0) >= 50 ? 'var(--yellow)' : 'var(--red)'
 
   return (
-    <Link to={`/product/${p.id}`} style={{ textDecoration: 'none', display: 'block' }}>
+    <Link to={`/product/${p.id}`} style={{ display: 'block', textDecoration: 'none' }}>
       <article
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
         style={{
-          background: 'var(--c-surface)',
-          borderRadius: 'var(--r-20)',
+          background: 'var(--surface)',
+          borderRadius: 'var(--r16)',
           overflow: 'hidden',
-          boxShadow: hovered && !soldOut
-            ? `var(--sh-xl), 0 0 0 2px ${ring}44`
-            : 'var(--sh-sm)',
-          transform: hovered && !soldOut
-            ? `translateY(-8px) perspective(800px) rotateX(1.5deg)`
-            : 'translateY(0) perspective(800px) rotateX(0deg)',
-          transition: 'transform .3s var(--ease-spring), box-shadow .3s ease',
-          opacity: soldOut ? 0.55 : 1,
-          animation: `fadeUp .4s var(--ease-out) ${index * 0.03}s both`,
+          border: `1px solid ${hov && !sold ? 'rgba(5,201,143,.28)' : 'var(--line)'}`,
+          boxShadow: hov && !sold ? 'var(--z4)' : 'var(--z1)',
+          transform: hov && !sold ? 'translateY(-6px)' : 'none',
+          transition: `transform var(--mid) var(--spring), box-shadow var(--mid), border-color var(--mid)`,
+          opacity: sold ? .55 : 1,
+          animation: `fadeUp var(--slow) var(--ease-o) ${i * .025}s both`,
         }}
       >
-        {/* ── Image zone ── */}
-        <div style={{ position: 'relative', overflow: 'hidden', aspectRatio: '4/3' }}>
+        {/* ── Image — 58% of card ── */}
+        <div style={{ position: 'relative', aspectRatio: '16/10', overflow: 'hidden' }}>
           {imageUrl(p.image)
             ? <img src={imageUrl(p.image)!} alt={p.name} style={{
                 width: '100%', height: '100%', objectFit: 'cover',
-                transform: hovered && !soldOut ? 'scale(1.07)' : 'scale(1)',
-                transition: 'transform .35s var(--ease-out)',
+                transform: hov && !sold ? 'scale(1.05)' : 'scale(1)',
+                transition: `transform .4s var(--ease-o)`,
               }} />
             : <div style={{
-                width: '100%', height: '100%',
-                background: `linear-gradient(145deg, ${ring}1A, ${ring}09)`,
+                width: '100%', height: '100%', background: 'var(--lift)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 48, color: ring,
+                fontSize: 36, opacity: .5,
               }}>
                 {p.category === 'laptop' ? '💻' : p.category === 'dien-thoai' ? '📱' : p.category === 'may-tinh-bang' ? '📟' : '🎧'}
               </div>
           }
 
-          {/* Vignette bottom */}
-          <div aria-hidden style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0, height: 80,
-            background: 'linear-gradient(to top, rgba(7,59,76,.5), transparent)',
-            pointerEvents: 'none',
-          }} />
-          {/* Top-left gloss */}
+          {/* Vignette — depth cue, helps text readability */}
           <div aria-hidden style={{
             position: 'absolute', inset: 0, pointerEvents: 'none',
-            background: 'linear-gradient(145deg, rgba(255,255,255,.12) 0%, transparent 50%)',
+            background: 'linear-gradient(to top, rgba(10,46,58,.48) 0%, transparent 50%)',
           }} />
 
-          {/* Grade badge — top left */}
-          <div style={{ position: 'absolute', top: 10, left: 10 }}>
+          {/* Grade — top left, quiet */}
+          <div style={{ position: 'absolute', top: 8, left: 8 }}>
             <GradeBadge grade={p.grade} />
           </div>
 
-          {/* Price — bottom right over image */}
-          {!soldOut && (
+          {/* Low stock — top right, warning only */}
+          {low && (
             <div style={{
-              position: 'absolute', bottom: 10, right: 10,
-              background: 'rgba(7,59,76,.75)', backdropFilter: 'blur(8px)',
-              borderRadius: 'var(--r-8)',
-              padding: '4px 10px',
-              fontFamily: "'JetBrains Mono', monospace", fontWeight: 700,
-              color: '#fff', fontSize: 'var(--t-13)',
-            }}>{formatMoney(p.price)}</div>
-          )}
-
-          {/* Low stock pill */}
-          {isLowStock && (
-            <div style={{
-              position: 'absolute', top: 10, right: 10,
-              background: 'rgba(255,193,69,.9)', backdropFilter: 'blur(4px)',
-              borderRadius: 'var(--r-full)', padding: '3px 10px',
-              fontSize: 'var(--t-10)', fontWeight: 700, color: '#5a3800',
+              position: 'absolute', top: 8, right: 8,
+              background: 'var(--yellow-bg)', border: '1px solid rgba(245,183,49,.35)',
+              color: 'var(--grade-B-c)', borderRadius: 'var(--rF)',
+              padding: '2px 8px', fontSize: 'var(--f10)', fontWeight: 700,
             }}>còn {p.stock}</div>
           )}
 
-          {soldOut && (
+          {/* Price — bottom right over image, single data point */}
+          {!sold && (
             <div style={{
-              position: 'absolute', inset: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'rgba(7,59,76,.5)', backdropFilter: 'blur(3px)',
+              position: 'absolute', bottom: 8, right: 8,
+              background: 'rgba(10,46,58,.7)', backdropFilter: 'blur(8px)',
+              color: '#fff', borderRadius: 'var(--r6)',
+              padding: '3px 9px', fontFamily: "'JetBrains Mono', monospace",
+              fontWeight: 700, fontSize: 'var(--f12)',
+            }}>{formatMoney(p.price)}</div>
+          )}
+
+          {sold && (
+            <div style={{
+              position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'rgba(10,46,58,.48)', backdropFilter: 'blur(3px)',
             }}>
-              <span style={{
-                background: 'var(--c-red)', color: '#fff',
-                borderRadius: 'var(--r-8)', padding: 'var(--sp-6) var(--sp-16)',
-                fontWeight: 800, fontSize: 'var(--t-13)', letterSpacing: '0.03em',
-              }}>Hết hàng</span>
+              <span style={{ background: 'var(--red)', color: '#fff', borderRadius: 'var(--r6)', padding: 'var(--s6) var(--s16)', fontWeight: 700, fontSize: 'var(--f12)' }}>Hết hàng</span>
             </div>
           )}
         </div>
 
-        {/* ── Body ── */}
-        <div style={{ padding: 'var(--sp-16)' }}>
-          {/* Name */}
-          <div style={{
-            fontWeight: 700, fontSize: 'var(--t-14)', lineHeight: 1.4,
-            color: 'var(--c-ink)', marginBottom: 'var(--sp-12)',
+        {/* ── Info — 42% of card ── */}
+        <div style={{ padding: 'var(--s12) var(--s14) var(--s14)' }}>
+          {/* Name — 2 lines max, fixed height so grid aligns */}
+          <p style={{
+            fontWeight: 600, fontSize: 'var(--f13)', lineHeight: 1.45, color: 'var(--ink)',
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-            minHeight: '2.8em',
-          }}>{p.name}</div>
+            minHeight: '2.9em', marginBottom: 'var(--s10)',
+          }}>{p.name}</p>
 
-          {/* Battery */}
+          {/* Battery — only if exists */}
           {p.battery !== null && (
-            <div style={{ marginBottom: 'var(--sp-12)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <span style={{ fontSize: 'var(--t-11)', color: 'var(--c-faint)', fontWeight: 600 }}>Pin</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, fontSize: 'var(--t-12)', color: battColor }}>
-                  {p.battery}%
-                </span>
+            <div style={{ marginBottom: 'var(--s10)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ fontSize: 'var(--f10)', color: 'var(--ink3)', fontWeight: 500 }}>Pin</span>
+                <span style={{ fontSize: 'var(--f11)', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: batC }}>{p.battery}%</span>
               </div>
-              <div style={{ background: 'var(--c-mist)', borderRadius: 'var(--r-full)', height: 6, overflow: 'hidden', opacity: 0.6 }}>
-                <div style={{
-                  height: '100%', borderRadius: 'var(--r-full)',
-                  width: `${p.battery}%`, background: battColor,
-                  boxShadow: `0 0 6px ${battColor}80`,
-                  transition: 'width .5s var(--ease-out)',
-                }} />
+              {/* Track */}
+              <div style={{ height: 4, background: 'var(--line)', borderRadius: 'var(--rF)', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${p.battery}%`, background: batC, borderRadius: 'var(--rF)', transition: 'width .5s var(--ease-o)' }} />
               </div>
             </div>
           )}
 
-          {/* Footer row */}
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            paddingTop: 'var(--sp-12)',
-            borderTop: '1px solid rgba(7,59,76,.06)',
-          }}>
-            <span style={{ fontSize: 'var(--t-12)', color: 'var(--c-faint)', fontFamily: "'JetBrains Mono', monospace" }}>
-              {!soldOut ? `${p.stock} còn` : '—'}
+          {/* Footer — stock + hover hint */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 'var(--f10)', color: 'var(--ink3)', fontFamily: "'JetBrains Mono', monospace" }}>
+              {!sold ? `${p.stock} còn` : '—'}
             </span>
             <span style={{
-              fontSize: 'var(--t-12)', fontWeight: 700,
-              color: hovered && !soldOut ? ring : 'var(--c-faint)',
-              display: 'flex', alignItems: 'center', gap: 3,
-              transition: 'color .2s',
-            }}>
-              Xem {hovered && !soldOut ? '→' : ''}
-            </span>
+              fontSize: 'var(--f11)', fontWeight: 600,
+              color: hov && !sold ? 'var(--green)' : 'transparent',
+              transition: `color var(--fast)`,
+            }}>Xem chi tiết →</span>
           </div>
         </div>
       </article>
