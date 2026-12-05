@@ -1,8 +1,8 @@
 # Submission: Take Ownership Web Shop
 
 ## Team members
-- Nguyễn Đoàn Trường Vĩ (backend)
-- Đào Nguyễn Nhật Anh (frontend)
+- **NGUYỄN ĐOÀN TRƯỜNG VĨ** (backend)
+- **ĐÀO NGUYỄN NHẬT ANH** (frontend)
 
 ## App URL
 http://localhost:5173
