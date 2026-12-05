@@ -3,7 +3,13 @@ import { Link } from 'react-router-dom'
 import { getProducts, formatMoney, imageUrl, type Product } from '../api'
 import GradeBadge from '../components/GradeBadge'
 
-const CATEGORIES = ['', 'Laptop', 'Phone', 'Tablet', 'Accessory']
+const CATEGORIES = [
+  { value: '', label: 'All categories' },
+  { value: 'laptop', label: 'Laptop' },
+  { value: 'dien-thoai', label: 'Điện thoại' },
+  { value: 'may-tinh-bang', label: 'Máy tính bảng' },
+  { value: 'phu-kien', label: 'Phụ kiện' },
+]
 const GRADES = ['', 'A', 'B', 'C', 'Parts']
 
 export default function Home() {
@@ -28,7 +34,7 @@ export default function Home() {
         />
         <select value={category} onChange={e => setCategory(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cdd8db', fontFamily: 'inherit' }}>
-          {CATEGORIES.map(c => <option key={c} value={c}>{c || 'All categories'}</option>)}
+          {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
         <select value={grade} onChange={e => setGrade(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #cdd8db', fontFamily: 'inherit' }}>
