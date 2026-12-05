@@ -23,8 +23,6 @@ export default function Header() {
     )
   }
 
-  const isAdmin = pathname.startsWith('/admin')
-
   return (
     <header style={{
       background: 'var(--panel)',

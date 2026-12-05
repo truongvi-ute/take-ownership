@@ -33,7 +33,6 @@ export default function AdminOrders() {
   const total_revenue = orders
     .filter(o => o.status !== 'Cancelled')
     .reduce((s, o) => s + o.total, 0)
-  const lowStock_count = 0 // shown in products page
 
   return (
     <main style={{ padding: 24, maxWidth: 1100, margin: '0 auto' }}>
