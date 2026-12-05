@@ -92,6 +92,16 @@ export const adminUpdateProduct = (id: string, data: Omit<Product, 'id'>) =>
 export const adminGetOrders = () =>
   fetch(`${BASE}/admin/orders`).then(r => r.json() as Promise<Order[]>)
 
+export const adminUpdateOrderStatus = (id: number, status: Order['status']) =>
+  fetch(`${BASE}/admin/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  }).then(async r => {
+    if (!r.ok) { const err = await r.json(); throw new Error(err.detail || 'Update failed') }
+    return r.json()
+  })
+
 // Categories & grades
 export const getCategories = () =>
   fetch(`${BASE}/categories`).then(r => r.json() as Promise<{ slug: string; name: string }[]>)

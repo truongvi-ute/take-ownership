@@ -87,3 +87,64 @@ def admin_list_orders():
         d["lines"] = lines_by_order.get(o.id, [])
         result.append(d)
     return result
+
+
+VALID_STATUSES = ["New", "Shipping", "Completed", "Cancelled"]
+
+
+class StatusUpdate(BaseModel):
+    status: str
+
+
+@router.patch("/orders/{order_id}/status")
+def update_order_status(order_id: int, data: StatusUpdate):
+    if data.status not in VALID_STATUSES:
+        raise HTTPException(400, f"Invalid status. Must be one of: {VALID_STATUSES}")
+
+    with engine.begin() as conn:
+        order_row = conn.execute(select(orders).where(orders.c.id == order_id)).fetchone()
+        if not order_row:
+            raise HTTPException(404, "Order not found")
+
+        old_status = order_row.status
+        new_status = data.status
+
+        # Restore stock when moving TO Cancelled
+        if new_status == "Cancelled" and old_status != "Cancelled":
+            lines = conn.execute(
+                select(order_lines).where(order_lines.c.order_id == order_id)
+            ).fetchall()
+            for line in lines:
+                product_row = conn.execute(
+                    select(products).where(products.c.id == line.product_id)
+                ).fetchone()
+                if product_row:
+                    conn.execute(
+                        products.update()
+                        .where(products.c.id == line.product_id)
+                        .values(stock=product_row.stock + line.quantity)
+                    )
+
+        # Deduct stock again when moving FROM Cancelled back to active
+        if old_status == "Cancelled" and new_status != "Cancelled":
+            lines = conn.execute(
+                select(order_lines).where(order_lines.c.order_id == order_id)
+            ).fetchall()
+            for line in lines:
+                product_row = conn.execute(
+                    select(products).where(products.c.id == line.product_id)
+                ).fetchone()
+                if product_row:
+                    if product_row.stock < line.quantity:
+                        raise HTTPException(400, f"Not enough stock to restore order for {line.product_name}")
+                    conn.execute(
+                        products.update()
+                        .where(products.c.id == line.product_id)
+                        .values(stock=product_row.stock - line.quantity)
+                    )
+
+        conn.execute(
+            orders.update().where(orders.c.id == order_id).values(status=new_status)
+        )
+
+    return {"ok": True, "status": new_status}

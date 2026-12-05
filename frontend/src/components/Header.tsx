@@ -1,27 +1,61 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useCart } from '../hooks/useCart'
 
 export default function Header() {
   const { items } = useCart()
   const count = items.reduce((s, i) => s + i.quantity, 0)
+  const { pathname } = useLocation()
+
+  const navLink = (to: string, label: string) => {
+    const active = pathname === to || (to !== '/' && pathname.startsWith(to))
+    return (
+      <Link to={to} style={{
+        color: active ? 'var(--brand-primary)' : 'var(--brand-ink)',
+        fontWeight: active ? 700 : 500,
+        fontSize: '0.9rem',
+        paddingBottom: 2,
+        borderBottom: active ? '2px solid var(--brand-primary)' : '2px solid transparent',
+        transition: 'color 0.15s',
+      }}>
+        {label}
+      </Link>
+    )
+  }
 
   return (
     <header style={{
-      background: 'var(--panel)', padding: '12px 24px',
+      background: 'var(--panel)',
+      padding: '0 24px',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      boxShadow: '0 1px 4px rgba(7,59,76,.08)'
+      height: 56,
+      boxShadow: '0 1px 0 rgba(7,59,76,.08)',
+      position: 'sticky', top: 0, zIndex: 100,
     }}>
-      <Link to="/" style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--brand-ink)' }}>
+      <Link to="/" style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--brand-ink)', letterSpacing: '-0.02em' }}>
         Take Ownership
       </Link>
+
       <nav style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-        <Link to="/">Store</Link>
-        <Link to="/admin/products">Admin</Link>
+        {navLink('/', 'Store')}
+        {navLink('/admin/products', 'Products')}
+        {navLink('/admin/orders', 'Orders')}
+
         <Link to="/cart" style={{
+          display: 'flex', alignItems: 'center', gap: 8,
           background: 'var(--brand-primary)', color: 'var(--brand-ink)',
-          borderRadius: 8, padding: '6px 14px', fontWeight: 600
+          borderRadius: 8, padding: '6px 16px', fontWeight: 700, fontSize: '0.9rem',
+          transition: 'opacity 0.15s',
         }}>
-          Cart {count > 0 && <span>({count})</span>}
+          <span>Cart</span>
+          {count > 0 && (
+            <span style={{
+              background: '#073B4C', color: '#06D6A0',
+              borderRadius: 20, padding: '1px 7px', fontSize: '0.75rem', fontWeight: 700,
+              fontFamily: 'JetBrains Mono, monospace',
+            }}>
+              {count}
+            </span>
+          )}
         </Link>
       </nav>
     </header>
