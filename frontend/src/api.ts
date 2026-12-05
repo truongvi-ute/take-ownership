@@ -103,8 +103,12 @@ export const getGrades = () =>
 export const formatMoney = (vnd: number) =>
   vnd.toLocaleString('vi-VN') + ' ₫'
 
-export const imageUrl = (path: string | null) =>
-  path ? `/images/${path.replace(/^(images\/|seed\/images\/)/, '')}` : null
+export const imageUrl = (path: string | null) => {
+  if (!path) return null
+  // Strip any leading /images/, images/, seed/images/ then prepend /images/
+  const filename = path.replace(/^(\/images\/|images\/|seed\/images\/)/, '')
+  return `/images/${filename}`
+}
 
 export const GRADE_LABEL: Record<string, string> = {
   A: 'Like new', B: 'Light wear', C: 'Visible wear', Parts: 'For parts'
