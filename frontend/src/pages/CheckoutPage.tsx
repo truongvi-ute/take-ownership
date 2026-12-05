@@ -6,6 +6,18 @@ import { createOrder, formatMoney } from '../api'
 const SHIPPING_FEE = 30_000
 const FREE_THRESHOLD = 500_000
 
+function validatePhone(v: string) {
+  if (!v.trim()) return 'Vui lòng nhập số điện thoại'
+  if (!/^0\d{9}$/.test(v.trim())) return '10 số, bắt đầu bằng 0 (vd: 0901234567)'
+  return ''
+}
+
+function validateEmail(v: string) {
+  if (!v.trim()) return 'Vui lòng nhập email'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) return 'Email không hợp lệ'
+  return ''
+}
+
 export default function CheckoutPage() {
   const { items, subtotal, clear } = useCart()
   const navigate = useNavigate()
@@ -16,18 +28,21 @@ export default function CheckoutPage() {
   const [serverError, setServerError] = useState('')
 
   const shipping = subtotal >= FREE_THRESHOLD ? 0 : SHIPPING_FEE
+  const total = subtotal + shipping
 
   const validate = () => {
     const e: Record<string, string> = {}
-    if (!form.name.trim()) e.name = 'Name is required'
-    if (!form.phone.trim()) e.phone = 'Phone is required'
-    if (!form.email.trim()) e.email = 'Email is required'
-    if (!form.address.trim()) e.address = 'Address is required'
+    if (!form.name.trim()) e.name = 'Vui lòng nhập họ tên'
+    const phoneErr = validatePhone(form.phone)
+    if (phoneErr) e.phone = phoneErr
+    const emailErr = validateEmail(form.email)
+    if (emailErr) e.email = emailErr
+    if (!form.address.trim()) e.address = 'Vui lòng nhập địa chỉ giao hàng'
     return e
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault()
     const errs = validate()
     if (Object.keys(errs).length) { setErrors(errs); return }
     if (!items.length) return
@@ -45,59 +60,247 @@ export default function CheckoutPage() {
       clear()
       navigate('/confirmation', { state: { order_code: result.order_code, total: result.total } })
     } catch (err: unknown) {
-      setServerError(err instanceof Error ? err.message : 'Something went wrong')
+      setServerError(err instanceof Error ? err.message : 'Có lỗi xảy ra, vui lòng thử lại')
     } finally {
       setSubmitting(false)
     }
   }
 
+  const setField = (key: keyof typeof form, val: string) => {
+    setForm(f => ({ ...f, [key]: val }))
+    setErrors(e => ({ ...e, [key]: '' }))
+  }
+
   if (!items.length) return (
-    <main style={{ padding: 24, maxWidth: 500, margin: '0 auto', textAlign: 'center' }}>
-      <p style={{ color: '#5a7a85', marginTop: 48 }}>Your cart is empty.</p>
+    <main style={{
+      minHeight: 'calc(100vh - 64px)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+    }}>
+      <div style={{ textAlign: 'center' }}>
+        <p style={{ color: '#5a7a85', marginBottom: 20 }}>Giỏ hàng của bạn đang trống.</p>
+        <button onClick={() => navigate('/')}
+          style={{
+            background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
+            color: 'var(--brand-ink)', border: 'none', borderRadius: 10,
+            padding: '10px 28px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+          }}>Xem sản phẩm</button>
+      </div>
     </main>
   )
 
-  const field = (key: keyof typeof form, label: string, type = 'text') => (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>{label}</label>
-      <input
-        type={type}
-        value={form[key]}
-        onChange={e => { setForm(f => ({ ...f, [key]: e.target.value })); setErrors(er => ({ ...er, [key]: '' })) }}
-        style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${errors[key] ? '#EF476F' : '#cdd8db'}`, fontFamily: 'inherit', boxSizing: 'border-box' }}
-      />
-      {errors[key] && <div style={{ color: '#EF476F', fontSize: '0.8rem', marginTop: 4 }}>{errors[key]}</div>}
-    </div>
-  )
+  const Field = ({ fkey, label, type = 'text', hint }: {
+    fkey: keyof typeof form; label: string; type?: string; hint?: string
+  }) => {
+    const hasErr = !!errors[fkey]
+    return (
+      <div style={{ marginBottom: 20 }}>
+        <label style={{
+          display: 'block', fontWeight: 700, marginBottom: 6,
+          fontSize: '0.88rem', color: 'var(--brand-ink)',
+        }} htmlFor={fkey}>{label}</label>
+        <input
+          id={fkey} type={type} value={form[fkey]}
+          onChange={e => setField(fkey, e.target.value)}
+          style={{
+            width: '100%', padding: '12px 14px', borderRadius: 10,
+            border: `2px solid ${hasErr ? '#EF476F' : '#e0e9ec'}`,
+            fontFamily: 'inherit', boxSizing: 'border-box', fontSize: '0.95rem',
+            transition: 'border-color .15s, box-shadow .15s',
+            background: hasErr ? '#FFF5F7' : 'var(--panel)',
+            color: 'var(--brand-ink)',
+          }}
+          onFocus={e => {
+            if (!hasErr) {
+              e.target.style.borderColor = '#06D6A0'
+              e.target.style.boxShadow = '0 0 0 3px rgba(6,214,160,.15)'
+            }
+          }}
+          onBlur={e => {
+            if (!hasErr) {
+              e.target.style.borderColor = '#e0e9ec'
+              e.target.style.boxShadow = 'none'
+            }
+          }}
+        />
+        {hasErr
+          ? <div style={{ color: '#EF476F', fontSize: '0.8rem', marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span>⚠</span> {errors[fkey]}
+            </div>
+          : hint && <div style={{ color: '#5a7a85', fontSize: '0.78rem', marginTop: 5 }}>{hint}</div>
+        }
+      </div>
+    )
+  }
 
   return (
-    <main style={{ padding: 24, maxWidth: 500, margin: '0 auto' }}>
-      <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 20 }}>Checkout</h1>
-      <form onSubmit={handleSubmit}>
-        {field('name', 'Full name')}
-        {field('phone', 'Phone number', 'tel')}
-        {field('email', 'Email', 'email')}
-        {field('address', 'Delivery address')}
+    <main style={{ padding: '32px 24px', maxWidth: 860, margin: '0 auto' }}>
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--brand-ink)', letterSpacing: '-0.02em' }}>
+          Thanh toán
+        </h1>
+        <p style={{ color: '#5a7a85', fontSize: '0.88rem', marginTop: 4 }}>
+          Điền thông tin để hoàn tất đơn hàng
+        </p>
+      </div>
 
-        <div style={{ background: 'var(--panel, white)', borderRadius: 10, padding: '14px 16px', marginBottom: 20, fontSize: '0.9rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span>Subtotal</span><span>{formatMoney(subtotal)}</span>
+      <form onSubmit={handleSubmit} noValidate>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24, alignItems: 'start' }}>
+          {/* Left: form */}
+          <div style={{
+            background: 'var(--panel)',
+            borderRadius: 20,
+            padding: '28px 28px',
+            boxShadow: '0 4px 24px rgba(7,59,76,.08), 0 0 0 1px rgba(7,59,76,.05)',
+          }}>
+            <h2 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: 22, color: 'var(--brand-ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{
+                width: 28, height: 28, borderRadius: '50%',
+                background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                color: 'var(--brand-ink)', fontSize: '0.8rem', fontWeight: 900,
+              }}>1</span>
+              Thông tin giao hàng
+            </h2>
+
+            <Field fkey="name" label="Họ và tên" hint="Tên người nhận hàng" />
+            <Field fkey="phone" label="Số điện thoại" type="tel" hint="10 số, bắt đầu bằng 0 · vd: 0901234567" />
+            <Field fkey="email" label="Email" type="email" hint="Nhận xác nhận đơn hàng qua email" />
+            <Field fkey="address" label="Địa chỉ giao hàng" hint="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố" />
+
+            {serverError && (
+              <div style={{
+                color: '#EF476F', background: '#FFF0F3', border: '1.5px solid #EF476F33',
+                borderRadius: 10, padding: '12px 16px', marginBottom: 4, fontSize: '0.88rem',
+                display: 'flex', gap: 8, alignItems: 'center',
+              }}>
+                <span style={{ fontSize: 18 }}>⚠️</span> {serverError}
+              </div>
+            )}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, color: shipping === 0 ? '#06D6A0' : '#5a7a85' }}>
-            <span>Shipping</span><span>{shipping === 0 ? 'Free' : formatMoney(shipping)}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, borderTop: '1px solid #e0e9ec', paddingTop: 8 }}>
-            <span>Total</span><span>{formatMoney(subtotal + shipping)}</span>
+
+          {/* Right: order summary */}
+          <div style={{ position: 'sticky', top: 20 }}>
+            <div style={{
+              background: 'var(--panel)',
+              borderRadius: 20,
+              boxShadow: '0 8px 40px rgba(7,59,76,.12), 0 0 0 1px rgba(7,59,76,.05)',
+              overflow: 'hidden',
+              marginBottom: 14,
+            }}>
+              <div style={{
+                padding: '16px 20px',
+                borderBottom: '1px solid rgba(7,59,76,.07)',
+                fontWeight: 800, fontSize: '0.9rem', color: 'var(--brand-ink)',
+                display: 'flex', alignItems: 'center', gap: 8,
+              }}>
+                <span style={{
+                  width: 28, height: 28, borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #06D6A0, #00c48c)',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.8rem', fontWeight: 900, color: 'var(--brand-ink)',
+                }}>2</span>
+                Tóm tắt đơn hàng
+              </div>
+
+              {/* Items */}
+              <div style={{ padding: '12px 20px', borderBottom: '1px solid rgba(7,59,76,.07)' }}>
+                {items.map(({ product: p, quantity }) => (
+                  <div key={p.id} style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    marginBottom: 10, fontSize: '0.85rem',
+                  }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, color: 'var(--brand-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>
+                        {p.name}
+                      </div>
+                      <div style={{ color: '#5a7a85', fontSize: '0.78rem' }}>x{quantity}</div>
+                    </div>
+                    <div style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 700, color: 'var(--brand-ink)', flexShrink: 0, marginLeft: 12 }}>
+                      {formatMoney(p.price * quantity)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Totals */}
+              <div style={{ padding: '14px 20px 20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, fontSize: '0.88rem', color: '#5a7a85' }}>
+                  <span>Tạm tính</span>
+                  <span style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 600, color: 'var(--brand-ink)' }}>
+                    {formatMoney(subtotal)}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.88rem', color: '#5a7a85' }}>
+                  <span>Phí vận chuyển</span>
+                  <span style={{
+                    fontFamily: 'JetBrains Mono, monospace', fontWeight: 600,
+                    color: shipping === 0 ? '#059669' : 'var(--brand-ink)',
+                  }}>
+                    {shipping === 0 ? '🎉 Miễn phí' : formatMoney(shipping)}
+                  </span>
+                </div>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+                  borderTop: '2px dashed rgba(7,59,76,.1)', paddingTop: 12,
+                }}>
+                  <span style={{ fontWeight: 800, color: 'var(--brand-ink)' }}>Tổng cộng</span>
+                  <span style={{
+                    fontFamily: 'JetBrains Mono, monospace', fontWeight: 900,
+                    fontSize: '1.3rem', color: 'var(--brand-ink)',
+                  }}>{formatMoney(total)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Submit */}
+            <button type="submit" disabled={submitting}
+              style={{
+                width: '100%',
+                background: submitting
+                  ? '#cdd8db'
+                  : 'linear-gradient(135deg, #06D6A0, #00c48c)',
+                color: 'var(--brand-ink)', border: 'none', borderRadius: 12,
+                padding: '14px', fontWeight: 900, cursor: submitting ? 'not-allowed' : 'pointer',
+                fontFamily: 'inherit', fontSize: '1rem',
+                boxShadow: submitting ? 'none' : '0 6px 24px rgba(6,214,160,.4)',
+                transition: 'all .2s ease',
+                letterSpacing: '-0.01em',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              }}
+              onMouseEnter={e => {
+                if (!submitting) {
+                  const b = e.currentTarget as HTMLButtonElement
+                  b.style.transform = 'translateY(-2px)'
+                  b.style.boxShadow = '0 10px 32px rgba(6,214,160,.5)'
+                }
+              }}
+              onMouseLeave={e => {
+                const b = e.currentTarget as HTMLButtonElement
+                b.style.transform = ''
+                b.style.boxShadow = submitting ? 'none' : '0 6px 24px rgba(6,214,160,.4)'
+              }}
+            >
+              {submitting ? (
+                <>
+                  <span style={{
+                    display: 'inline-block', width: 16, height: 16,
+                    border: '2px solid rgba(7,59,76,.3)', borderTopColor: 'var(--brand-ink)',
+                    borderRadius: '50%',
+                    animation: 'spin 0.7s linear infinite',
+                  }} />
+                  Đang xử lý…
+                </>
+              ) : '🛍️ Đặt hàng ngay'}
+            </button>
+
+            <p style={{ textAlign: 'center', color: '#5a7a85', fontSize: '0.78rem', marginTop: 10 }}>
+              🔒 Thông tin được bảo mật tuyệt đối
+            </p>
           </div>
         </div>
-
-        {serverError && <div style={{ color: '#EF476F', marginBottom: 12, fontSize: '0.9rem' }}>{serverError}</div>}
-
-        <button type="submit" disabled={submitting}
-          style={{ width: '100%', background: '#06D6A0', color: '#073B4C', border: 'none', borderRadius: 8, padding: 12, fontWeight: 700, cursor: submitting ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontSize: '1rem', opacity: submitting ? 0.7 : 1 }}>
-          {submitting ? 'Placing order...' : 'Place order'}
-        </button>
       </form>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </main>
   )
 }
