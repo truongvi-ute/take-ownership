@@ -21,13 +21,13 @@ app.add_middleware(
 # DB init
 metadata.create_all(engine)
 
-# Routers
-app.include_router(products_router)
-app.include_router(orders_router)
-app.include_router(admin_router)
+# Routers — all under /api prefix so Vite proxy (/api -> :8000) works
+app.include_router(products_router, prefix="/api")
+app.include_router(orders_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 
-@app.get("/categories")
+@app.get("/api/categories")
 def list_categories():
     return [
         {"slug": "laptop", "name": "Laptop"},
@@ -37,7 +37,7 @@ def list_categories():
     ]
 
 
-@app.get("/grades")
+@app.get("/api/grades")
 def list_grades():
     return [
         {"code": "A", "name": "Như mới"},
