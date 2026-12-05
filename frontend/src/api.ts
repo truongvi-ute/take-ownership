@@ -1,9 +1,9 @@
 const BASE = '/api'
 
 export interface Product {
-  id: number
+  id: string
   name: string
-  category: 'Laptop' | 'Phone' | 'Tablet' | 'Accessory'
+  category: string
   grade: 'A' | 'B' | 'C' | 'Parts'
   battery: number | null
   price: number
@@ -13,7 +13,7 @@ export interface Product {
 }
 
 export interface OrderLine {
-  product_id: number
+  product_id: string
   product_name: string
   unit_price: number
   quantity: number
@@ -26,6 +26,7 @@ export interface Order {
   customer_phone: string
   customer_email: string
   customer_address: string
+  subtotal: number
   shipping_fee: number
   total: number
   status: 'New' | 'Shipping' | 'Completed' | 'Cancelled'
@@ -33,43 +34,81 @@ export interface Order {
   lines: OrderLine[]
 }
 
-export interface OrderIn {
+export interface CartLine {
+  product_id: string
+  quantity: number
+}
+
+export interface CheckoutRequest {
   customer_name: string
   customer_phone: string
   customer_email: string
   customer_address: string
-  lines: { product_id: number; quantity: number }[]
+  lines: CartLine[]
 }
 
-// Products
-export const getProducts = (params?: { search?: string; category?: string; grade?: string }) =>
-  fetch(`${BASE}/products?${new URLSearchParams(params as Record<string,string>)}`).then(r => r.json() as Promise<Product[]>)
+// Products (store)
+export const getProducts = (params?: { search?: string; category?: string; grade?: string }) => {
+  const clean: Record<string, string> = {}
+  if (params?.search) clean.search = params.search
+  if (params?.category) clean.category = params.category
+  if (params?.grade) clean.grade = params.grade
+  const qs = new URLSearchParams(clean).toString()
+  return fetch(`${BASE}/products${qs ? '?' + qs : ''}`).then(r => r.json() as Promise<Product[]>)
+}
 
-export const getProduct = (id: number) =>
+export const getProduct = (id: string) =>
   fetch(`${BASE}/products/${id}`).then(r => r.json() as Promise<Product>)
 
-export const createProduct = (data: Omit<Product, 'id'>) =>
-  fetch(`${BASE}/products`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(r => r.json())
-
-export const updateProduct = (id: number, data: Omit<Product, 'id'>) =>
-  fetch(`${BASE}/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(r => r.json())
-
-// Orders
-export const getOrders = () =>
-  fetch(`${BASE}/orders`).then(r => r.json() as Promise<Order[]>)
-
-export const createOrder = (data: OrderIn) =>
-  fetch(`${BASE}/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(async r => {
+// Checkout
+export const createOrder = (data: CheckoutRequest) =>
+  fetch(`${BASE}/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }).then(async r => {
     if (!r.ok) { const err = await r.json(); throw new Error(err.detail || 'Order failed') }
-    return r.json()
+    return r.json() as Promise<{ order_code: string; total: number; shipping_fee: number }>
   })
+
+// Admin
+export const adminGetProducts = () =>
+  fetch(`${BASE}/admin/products`).then(r => r.json() as Promise<Product[]>)
+
+export const adminCreateProduct = (data: Omit<Product, 'id'>) =>
+  fetch(`${BASE}/admin/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }).then(r => r.json())
+
+export const adminUpdateProduct = (id: string, data: Omit<Product, 'id'>) =>
+  fetch(`${BASE}/admin/products/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }).then(r => r.json())
+
+export const adminGetOrders = () =>
+  fetch(`${BASE}/admin/orders`).then(r => r.json() as Promise<Order[]>)
+
+// Categories & grades
+export const getCategories = () =>
+  fetch(`${BASE}/categories`).then(r => r.json() as Promise<{ slug: string; name: string }[]>)
+
+export const getGrades = () =>
+  fetch(`${BASE}/grades`).then(r => r.json() as Promise<{ code: string; name: string }[]>)
 
 // Helpers
 export const formatMoney = (vnd: number) =>
-  vnd.toLocaleString('vi-VN').replace(/\./g, '.') + ' ₫'
+  vnd.toLocaleString('vi-VN') + ' ₫'
 
-export const imageUrl = (path: string | null) =>
-  path ? `/images/${path.replace(/^(images\/|seed\/images\/)/, '')}` : null
+export const imageUrl = (path: string | null) => {
+  if (!path) return null
+  // Strip any leading /images/, images/, seed/images/ then prepend /images/
+  const filename = path.replace(/^(\/images\/|images\/|seed\/images\/)/, '')
+  return `/images/${filename}`
+}
 
 export const GRADE_LABEL: Record<string, string> = {
   A: 'Like new', B: 'Light wear', C: 'Visible wear', Parts: 'For parts'

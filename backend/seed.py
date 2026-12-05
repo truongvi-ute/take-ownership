@@ -1,44 +1,40 @@
-"""Reset DB to seed data. Run with: uv run python backend/seed.py"""
+"""Reset the database to seed data and delete all orders."""
 import json
-from pathlib import Path
-from sqlalchemy import delete, insert
-
-# Bootstrap app context so models are registered
 import sys
+from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from backend.app.db import engine, metadata
-from backend.app.models import products_table, orders_table, order_lines_table
+from backend.app.db import engine
+from backend.app.models import metadata, products, orders, order_lines
 
 SEED_FILE = Path(__file__).parent.parent / "seed" / "seed-products.json"
 
-CATEGORY_MAP = {
-    "laptop": "Laptop",
-    "dien-thoai": "Phone",
-    "may-tinh-bang": "Tablet",
-    "phu-kien": "Accessory",
-}
 
-def run():
+def seed():
     metadata.create_all(engine)
     data = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+
     with engine.begin() as conn:
-        conn.execute(delete(order_lines_table))
-        conn.execute(delete(orders_table))
-        conn.execute(delete(products_table))
-        for i, p in enumerate(data["products"], start=1):
-            conn.execute(insert(products_table).values(
-                id=i,
+        conn.execute(order_lines.delete())
+        conn.execute(orders.delete())
+        conn.execute(products.delete())
+
+        for p in data["products"]:
+            conn.execute(products.insert().values(
+                id=p["id"],
                 name=p["name"],
-                category=CATEGORY_MAP.get(p["category"], p["category"]),
+                category=p["category"],
                 grade=p["grade"],
-                battery=p["battery"],
+                battery=p.get("battery"),
                 price=p["price"],
                 stock=p["stock"],
                 description=p.get("description"),
                 image=p.get("image"),
             ))
-    print(f"Seeded {len(data['products'])} products. Orders cleared.")
+
+    print(f"Seeded {len(data['products'])} products. All orders deleted.")
+
 
 if __name__ == "__main__":
-    run()
+    seed()

@@ -9,10 +9,10 @@ interface CartItem {
 interface CartCtx {
   items: CartItem[]
   add: (product: Product, qty: number) => void
-  update: (productId: number, qty: number) => void
-  remove: (productId: number) => void
+  update: (productId: string, qty: number) => void
+  remove: (productId: string) => void
   clear: () => void
-  total: number
+  subtotal: number
 }
 
 const CartContext = createContext<CartCtx | null>(null)
@@ -28,20 +28,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })
   }
 
-  const update = (productId: number, qty: number) => {
+  const update = (productId: string, qty: number) => {
     if (qty <= 0) { remove(productId); return }
     setItems(prev => prev.map(i => i.product.id === productId ? { ...i, quantity: qty } : i))
   }
 
-  const remove = (productId: number) =>
+  const remove = (productId: string) =>
     setItems(prev => prev.filter(i => i.product.id !== productId))
 
   const clear = () => setItems([])
 
-  const total = items.reduce((s, i) => s + i.product.price * i.quantity, 0)
+  const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0)
 
   return (
-    <CartContext.Provider value={{ items, add, update, remove, clear, total }}>
+    <CartContext.Provider value={{ items, add, update, remove, clear, subtotal }}>
       {children}
     </CartContext.Provider>
   )
