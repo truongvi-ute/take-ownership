@@ -1,30 +1,32 @@
-import { GRADE_LABEL, GRADE_COLOR } from '../api'
+const LABEL: Record<string, string> = { A: 'Như mới', B: 'Trầy nhẹ', C: 'Trầy rõ', Parts: 'Linh kiện' }
 
-const GRADE_ICON: Record<string, string> = {
-  A: '✦', B: '◈', C: '◇', Parts: '⚙',
+const STYLE: Record<string, { c: string; bg: string; bd: string }> = {
+  A:     { c: 'var(--grade-A-c)', bg: 'var(--grade-A-bg)', bd: 'var(--grade-A-bd)' },
+  B:     { c: 'var(--grade-B-c)', bg: 'var(--grade-B-bg)', bd: 'var(--grade-B-bd)' },
+  C:     { c: 'var(--grade-C-c)', bg: 'var(--grade-C-bg)', bd: 'var(--grade-C-bd)' },
+  Parts: { c: 'var(--grade-P-c)', bg: 'var(--grade-P-bg)', bd: 'var(--grade-P-bd)' },
 }
 
 export default function GradeBadge({ grade, size = 'sm' }: { grade: string; size?: 'sm' | 'md' }) {
-  const color = GRADE_COLOR[grade] ?? '#ccc'
-  const icon = GRADE_ICON[grade] ?? '·'
-
+  const s = STYLE[grade] ?? STYLE['C']
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: size === 'md' ? 5 : 4,
-      background: color + '1A',          /* 10% opacity tint */
-      color: color === '#06D6A0' ? '#059669' : color === '#FFC145' ? '#9a6f00' : color === '#F78C6B' ? '#c05200' : '#c0314f',
-      border: `1.5px solid ${color}44`,
-      borderRadius: 'var(--r-full)',
-      padding: size === 'md' ? '4px 12px' : '3px 9px',
-      fontSize: size === 'md' ? 'var(--t-13)' : 'var(--t-11)',
-      fontWeight: 700,
-      fontFamily: "'JetBrains Mono', monospace",
-      letterSpacing: '0.03em',
-      backdropFilter: 'blur(4px)',
+      background: s.bg,
+      color: s.c,
+      border: `1px solid ${s.bd}`,
+      borderRadius: 'var(--rF)',
+      padding: size === 'md' ? 'var(--s4) var(--s12)' : '2px var(--s8)',
+      fontSize: size === 'md' ? 'var(--f13)' : 'var(--f11)',
+      fontWeight: 600,
+      letterSpacing: '0.02em',
       whiteSpace: 'nowrap',
     }}>
-      <span style={{ fontSize: size === 'md' ? 10 : 9, lineHeight: 1 }}>{icon}</span>
-      {grade} · {GRADE_LABEL[grade]}
+      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, letterSpacing: 0 }}>{grade}</span>
+      <span style={{ opacity: .5, fontSize: size === 'md' ? 10 : 9 }}>·</span>
+      <span>{LABEL[grade] ?? grade}</span>
     </span>
   )
 }
+
+export { LABEL as GRADE_LABEL_UI }

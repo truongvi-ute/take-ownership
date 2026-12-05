@@ -1,124 +1,108 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
-/* ─── Design Tokens ───────────────────────────────────────── */
+/* ─── Tokens ─────────────────────────────────────────────── */
 :root {
-  /* Brand */
-  --c-green:    #06D6A0;
-  --c-green-dk: #04b888;
-  --c-yellow:   #FFC145;
-  --c-orange:   #F78C6B;
-  --c-blue:     #118AB2;
-  --c-red:      #EF476F;
-  --c-ink:      #073B4C;   /* primary text */
-  --c-muted:    #5a7a85;   /* secondary text */
-  --c-faint:    #9bb5bc;   /* disabled / placeholder */
-  --c-mist:     #CDD8DB;   /* borders, dividers */
+  /* Color — 70/20/10 rule */
+  --ink:      #0A2E3A;   /* primary text — slightly warmer than pure black */
+  --ink2:     #3D6470;   /* secondary text */
+  --ink3:     #7FA3AC;   /* tertiary / placeholder */
+  --line:     #E2EBED;   /* borders, dividers */
+  --bg:       #F2F6F8;   /* page background */
+  --surface:  #FFFFFF;   /* card surface */
+  --lift:     #F8FAFB;   /* slightly elevated within card */
 
-  /* Surfaces */
-  --c-bg:       #EEF3F5;   /* page bg */
-  --c-surface:  #ffffff;   /* card, panel */
-  --c-raised:   #F7FAFB;   /* slightly elevated within card */
+  /* Accent — use sparingly, 10% of area */
+  --green:    #05C98F;
+  --green-dk: #04A87A;
+  --green-bg: rgba(5,201,143,.10);
+  --green-bd: rgba(5,201,143,.25);
 
-  /* Type scale (px → rem, 16px base) */
-  --t-10: .625rem;
-  --t-11: .6875rem;
-  --t-12: .75rem;
-  --t-13: .8125rem;
-  --t-14: .875rem;
-  --t-16: 1rem;
-  --t-18: 1.125rem;
-  --t-20: 1.25rem;
-  --t-24: 1.5rem;
-  --t-28: 1.75rem;
-  --t-32: 2rem;
-  --t-40: 2.5rem;
+  /* Semantic */
+  --yellow:   #F5B731;
+  --yellow-bg:rgba(245,183,49,.12);
+  --red:      #E8445A;
+  --red-bg:   rgba(232,68,90,.10);
+  --blue:     #1A85B0;
+  --blue-bg:  rgba(26,133,176,.10);
 
-  /* Spacing (8-pt grid) */
-  --sp-4:  .25rem;
-  --sp-6:  .375rem;
-  --sp-8:  .5rem;
-  --sp-12: .75rem;
-  --sp-16: 1rem;
-  --sp-20: 1.25rem;
-  --sp-24: 1.5rem;
-  --sp-32: 2rem;
-  --sp-40: 2.5rem;
-  --sp-48: 3rem;
-  --sp-64: 4rem;
+  /* Grade palette — text color, 10% bg */
+  --grade-A-c: #047857;  --grade-A-bg: rgba(4,120,87,.09);   --grade-A-bd: rgba(4,120,87,.22);
+  --grade-B-c: #92600A;  --grade-B-bg: rgba(146,96,10,.09);  --grade-B-bd: rgba(146,96,10,.22);
+  --grade-C-c: #9A3D12;  --grade-C-bg: rgba(154,61,18,.09);  --grade-C-bd: rgba(154,61,18,.22);
+  --grade-P-c: #9B1D3A;  --grade-P-bg: rgba(155,29,58,.09);  --grade-P-bd: rgba(155,29,58,.22);
 
-  /* Radii */
-  --r-6:  .375rem;
-  --r-8:  .5rem;
-  --r-10: .625rem;
-  --r-12: .75rem;
-  --r-16: 1rem;
-  --r-20: 1.25rem;
-  --r-24: 1.5rem;
-  --r-full: 9999px;
+  /* Type — modular scale ×1.25 */
+  --f10: .625rem; --f11: .6875rem; --f12: .75rem; --f13: .8125rem;
+  --f14: .875rem; --f16: 1rem;    --f18: 1.125rem;--f20: 1.25rem;
+  --f24: 1.5rem;  --f28: 1.75rem; --f32: 2rem;    --f40: 2.5rem;
 
-  /* Shadows */
-  --sh-xs:  0 1px 3px rgba(7,59,76,.07);
-  --sh-sm:  0 2px 10px rgba(7,59,76,.09);
-  --sh-md:  0 4px 20px rgba(7,59,76,.11);
-  --sh-lg:  0 8px 40px rgba(7,59,76,.13);
-  --sh-xl:  0 16px 60px rgba(7,59,76,.16);
-  --sh-green: 0 6px 24px rgba(6,214,160,.4);
-  --sh-green-lg: 0 10px 36px rgba(6,214,160,.5);
+  /* Spacing — 4-pt base */
+  --s4:  .25rem; --s6: .375rem;  --s8:  .5rem;  --s10: .625rem;
+  --s12: .75rem; --s16: 1rem;    --s20: 1.25rem;--s24: 1.5rem;
+  --s28: 1.75rem;--s32: 2rem;    --s40: 2.5rem; --s48: 3rem;
+  --s56: 3.5rem; --s64: 4rem;
 
-  /* Animation */
-  --ease-spring: cubic-bezier(.34,1.56,.64,1);
-  --ease-out:    cubic-bezier(.16,1,.3,1);
-  --ease-in-out: cubic-bezier(.4,0,.2,1);
+  /* Radius */
+  --r4: .25rem; --r6: .375rem; --r8: .5rem; --r10: .625rem;
+  --r12: .75rem; --r14: .875rem; --r16: 1rem; --r20: 1.25rem;
+  --r24: 1.5rem; --rF: 9999px;
+
+  /* Shadow — z-system */
+  --z1: 0 1px 3px rgba(10,46,58,.06);
+  --z2: 0 2px 8px rgba(10,46,58,.08), 0 1px 2px rgba(10,46,58,.04);
+  --z3: 0 4px 16px rgba(10,46,58,.10), 0 2px 4px rgba(10,46,58,.05);
+  --z4: 0 8px 32px rgba(10,46,58,.12), 0 2px 6px rgba(10,46,58,.06);
+  --z5: 0 16px 56px rgba(10,46,58,.15), 0 4px 10px rgba(10,46,58,.07);
+  --z-green: 0 4px 20px rgba(5,201,143,.38);
+  --z-green2: 0 8px 32px rgba(5,201,143,.48);
+
+  /* Motion */
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --ease-o: cubic-bezier(.16,1,.3,1);
+  --ease-s: cubic-bezier(.4,0,.2,1);
+  --fast: .15s;
+  --mid:  .25s;
+  --slow: .4s;
 
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  color: var(--c-ink);
-  background: var(--c-bg);
+  --mono: 'JetBrains Mono', monospace;
+  color: var(--ink);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
+/* ─── Reset ───────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body { min-height: 100vh; }
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
-img { display: block; }
-input, select, textarea { font-family: inherit; color: var(--c-ink); }
+img { display: block; max-width: 100%; }
+input, select, textarea { font-family: inherit; color: var(--ink); }
 
-/* Focus ring — only keyboard */
+/* ─── Focus ───────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--c-green);
+  outline: 2px solid var(--green);
   outline-offset: 2px;
-  border-radius: var(--r-6);
+  border-radius: var(--r6);
 }
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: var(--c-green) !important;
-  box-shadow: 0 0 0 3px rgba(6,214,160,.18);
+  border-color: var(--green) !important;
+  box-shadow: 0 0 0 3px rgba(5,201,143,.16);
 }
 
-/* Scrollbar */
+/* ─── Scrollbar ───────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(7,59,76,.18); border-radius: var(--r-full); }
-::-webkit-scrollbar-thumb:hover { background: rgba(7,59,76,.32); }
+::-webkit-scrollbar-thumb { background: rgba(10,46,58,.14); border-radius: var(--rF); }
+::-webkit-scrollbar-thumb:hover { background: rgba(10,46,58,.26); }
+::selection { background: rgba(5,201,143,.2); }
 
-/* Selection */
-::selection { background: rgba(6,214,160,.22); }
-
-/* Keyframes */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: .6; }
-}
-
-/* Utility */
-.animate-fadeUp { animation: fadeUp .4s var(--ease-out) both; }
+/* ─── Keyframes ───────────────────────────────────────────── */
+@keyframes fadeUp  { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+@keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+@keyframes spin    { to{transform:rotate(360deg)} }
+@keyframes pop     { 0%{transform:scale(.9)} 60%{transform:scale(1.04)} 100%{transform:scale(1)} }
