@@ -62,6 +62,8 @@ export default function Home() {
   const [sort, setSort]         = useState('')
   const [search, setSearch]     = useState('')
 
+  const [loading, setLoading]   = useState(true)
+
   /* Cursor glow on hero */
   const heroRef    = useRef<HTMLElement>(null)
   const glowRef    = useRef<HTMLDivElement>(null)
@@ -83,7 +85,8 @@ export default function Home() {
 
   useEffect(() => {
     getProducts({ search: search || undefined, category: cat || undefined, grade: grade || undefined })
-      .then(setProducts)
+      .then(data => { setProducts(data); setLoading(false) })
+      .catch(() => setLoading(false))
   }, [search, cat, grade])
 
   const list = sortBy(products, sort)
@@ -318,9 +321,12 @@ export default function Home() {
         {/* Grid */}
         <main style={{ padding: '32px 24px 80px', maxWidth: 1040, margin: '0 auto' }}>
           <div ref={gridReveal.ref} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-            {list.map((p, i) => <Card key={p.id} p={p} i={i} visible={gridReveal.visible} />)}
+            {loading
+              ? Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)
+              : list.map((p, i) => <Card key={p.id} p={p} i={i} visible={gridReveal.visible} />)
+            }
           </div>
-          {list.length === 0 && (
+          {!loading && list.length === 0 && (
             <div style={{ textAlign: 'center', padding: '64px 0' }}>
               <div style={{ fontSize: 48, opacity: .3, marginBottom: 16 }}>📦</div>
               <p style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: 8 }}>Không tìm thấy sản phẩm</p>
@@ -358,7 +364,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Scroll-dot animation */}
+      {/* Scroll-dot + shimmer animations */}
       <style>{`
         @keyframes scrollDot {
           0%   { transform: translateY(0); opacity: 1; }
@@ -366,7 +372,32 @@ export default function Home() {
           81%  { transform: translateY(0); opacity: 0; }
           100% { opacity: 1; }
         }
+        @keyframes shimmer {
+          0%   { background-position: -400px 0; }
+          100% { background-position: 400px 0; }
+        }
       `}</style>
+    </div>
+  )
+}
+
+/* ─── Skeleton Card ─────────────────────────────────────── */
+function SkeletonCard() {
+  const sh = {
+    background: 'linear-gradient(90deg, var(--line) 25%, var(--lift) 50%, var(--line) 75%)',
+    backgroundSize: '800px 100%',
+    animation: 'shimmer 1.4s ease-in-out infinite',
+    borderRadius: 6,
+  }
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 16, overflow: 'hidden', border: '1px solid var(--line)' }}>
+      <div style={{ aspectRatio: '16/10', ...sh, borderRadius: 0 }} />
+      <div style={{ padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ height: 13, width: '85%', ...sh }} />
+        <div style={{ height: 13, width: '60%', ...sh }} />
+        <div style={{ height: 6, width: '100%', ...sh, marginTop: 4 }} />
+        <div style={{ height: 11, width: '40%', ...sh }} />
+      </div>
     </div>
   )
 }

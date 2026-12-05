@@ -1,10 +1,7 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useState, useEffect } from 'react'
 import type { Product } from '../api'
 
-interface CartItem {
-  product: Product
-  quantity: number
-}
+interface CartItem { product: Product; quantity: number }
 
 interface CartCtx {
   items: CartItem[]
@@ -15,18 +12,27 @@ interface CartCtx {
   subtotal: number
 }
 
+const KEY = 'takeown_cart'
 const CartContext = createContext<CartCtx | null>(null)
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([])
+function load(): CartItem[] {
+  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] }
+}
 
-  const add = (product: Product, qty: number) => {
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>(load)
+
+  /* Persist on every change */
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(items))
+  }, [items])
+
+  const add = (product: Product, qty: number) =>
     setItems(prev => {
       const ex = prev.find(i => i.product.id === product.id)
       if (ex) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + qty } : i)
       return [...prev, { product, quantity: qty }]
     })
-  }
 
   const update = (productId: string, qty: number) => {
     if (qty <= 0) { remove(productId); return }

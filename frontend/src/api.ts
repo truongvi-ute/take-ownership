@@ -137,7 +137,7 @@ export const imageUrl = (path: string | null) => {
 }
 
 export const GRADE_LABEL: Record<string, string> = {
-  A: 'Like new', B: 'Light wear', C: 'Visible wear', Parts: 'For parts'
+  A: 'Như mới', B: 'Trầy nhẹ', C: 'Trầy rõ', Parts: 'Linh kiện'
 }
 
 export const GRADE_COLOR: Record<string, string> = {

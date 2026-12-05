@@ -10,6 +10,7 @@ import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import AdminOverview from './pages/AdminOverview'
 import OrderLookup from './pages/OrderLookup'
+import NotFound from './pages/NotFound'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/admin" element={<AdminOverview />} />
         <Route path="/admin/products" element={<AdminProducts />} />
         <Route path="/admin/orders" element={<AdminOrders />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </CartProvider>
   )
