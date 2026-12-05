@@ -1,0 +1,19 @@
+[project]
+name = "take-ownership-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]>=0.32.0",
+    "sqlalchemy>=2.0.0",
+    "aiosqlite>=0.20.0",
+    "python-multipart>=0.0.12",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
